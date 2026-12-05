@@ -3,7 +3,7 @@ package com.dhimandasgupta.notemark.ui.designsystem.compose
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
+import androidx.window.core.layout.WindowSizeClass.Companion.HEIGHT_DP_MEDIUM_LOWER_BOUND
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
 
 // Enum to represent the different layout types
@@ -23,36 +23,16 @@ fun getDeviceLayoutType(): DeviceLayoutType {
   val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
 
   return remember(key1 = windowAdaptiveInfo) {
-    val isExpandedWidth =
-      windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
-        widthDpBreakpoint = WIDTH_DP_EXPANDED_LOWER_BOUND
-      )
-    val isMediumWidth =
-      windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
-        widthDpBreakpoint = WIDTH_DP_MEDIUM_LOWER_BOUND
-      )
-    val isCompactWidth = !isMediumWidth && !isExpandedWidth
-
-    val isExpandedHeight =
-      windowAdaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(
-        heightDpBreakpoint = WIDTH_DP_EXPANDED_LOWER_BOUND
-      )
-    val isMediumHeight =
-      windowAdaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(
-        heightDpBreakpoint = WIDTH_DP_MEDIUM_LOWER_BOUND
-      )
+    val windowSizeClass = windowAdaptiveInfo.windowSizeClass
+    val isAtLeastMediumWidth =
+      windowSizeClass.isWidthAtLeastBreakpoint(widthDpBreakpoint = WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val isAtLeastMediumHeight =
+      windowSizeClass.isHeightAtLeastBreakpoint(heightDpBreakpoint = HEIGHT_DP_MEDIUM_LOWER_BOUND)
 
     when {
-      ((isMediumWidth || isExpandedWidth) && (isMediumHeight || isExpandedHeight)) -> {
-        DeviceLayoutType.TABLET_LAYOUT
-      }
-      else -> {
-        if (isCompactWidth) {
-          DeviceLayoutType.PHONE_PORTRAIT
-        } else {
-          DeviceLayoutType.PHONE_LANDSCAPE
-        }
-      }
+      !isAtLeastMediumWidth -> DeviceLayoutType.PHONE_PORTRAIT
+      !isAtLeastMediumHeight -> DeviceLayoutType.PHONE_LANDSCAPE
+      else -> DeviceLayoutType.TABLET_LAYOUT
     }
   }
 }

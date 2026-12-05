@@ -5,7 +5,7 @@
 //   ./gradlew :feat-notelist:stabilityDump
 
 @Composable
-public fun com.dhimandasgupta.notemark.features.notelist.LoadingPane(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, showLoading: kotlin.Boolean): kotlin.Unit
+private fun com.dhimandasgupta.notemark.features.notelist.LoadingPane(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, showLoading: kotlin.Boolean): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -38,7 +38,38 @@ private fun com.dhimandasgupta.notemark.features.notelist.NoNotes(modifier: andr
     - onFabClicked: STABLE (function type)
 
 @Composable
-public fun com.dhimandasgupta.notemark.features.notelist.NoteDeleteDialog(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, noteId: kotlin.String, onDelete: kotlin.Function1<kotlin.String, kotlin.Unit>, onDismiss: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+private fun com.dhimandasgupta.notemark.features.notelist.NoteDeleteBottomSheet(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, noteId: kotlin.String, onDelete: kotlin.Function1<kotlin.String, kotlin.Unit>, onDismiss: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - style: STABLE (stability configuration file type)
+    - noteId: STABLE (String is immutable)
+    - onDelete: STABLE (function type)
+    - onDismiss: STABLE (function type)
+
+@Composable
+private fun com.dhimandasgupta.notemark.features.notelist.NoteDeleteCenteredDialog(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, noteId: kotlin.String, onDelete: kotlin.Function1<kotlin.String, kotlin.Unit>, onDismiss: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - style: STABLE (stability configuration file type)
+    - noteId: STABLE (String is immutable)
+    - onDelete: STABLE (function type)
+    - onDismiss: STABLE (function type)
+
+@Composable
+private fun com.dhimandasgupta.notemark.features.notelist.NoteDeleteContent(modifier: androidx.compose.ui.Modifier, onKeepEditing: kotlin.Function0<kotlin.Unit>, onDiscard: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - onKeepEditing: STABLE (function type)
+    - onDiscard: STABLE (function type)
+
+@Composable
+public fun com.dhimandasgupta.notemark.features.notelist.NoteDeletePane(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, noteId: kotlin.String, onDelete: kotlin.Function1<kotlin.String, kotlin.Unit>, onDismiss: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:

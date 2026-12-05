@@ -152,7 +152,7 @@ internal fun NoteListPane(
 
     // Dialog check
     if (!noteDeleteId.isNullOrEmpty()) {
-      NoteDeleteDialog(
+      NoteDeletePane(
         modifier = Modifier,
         noteId = updateNoteListUiModel().noteLongClickedUuid,
         onDelete = { _ ->
