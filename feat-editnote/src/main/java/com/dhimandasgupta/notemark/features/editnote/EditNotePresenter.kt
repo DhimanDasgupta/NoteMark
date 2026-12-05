@@ -117,7 +117,9 @@ class EditNotePresenter(
     return editNoteUiModel
   }
 
-  fun dispatchAction(action: EditNoteAction) = actions.tryEmit(value = action)
+  fun dispatchAction(action: EditNoteAction) {
+    actions.tryEmit(value = action)
+  }
 }
 
 private fun EditNoteUiModel.mapToEditNoteUiModel(editNoteState: EditNoteState) =

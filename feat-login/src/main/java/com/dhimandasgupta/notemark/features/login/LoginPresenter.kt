@@ -78,7 +78,9 @@ class LoginPresenter(private val loginStateMachineFactory: LoginStateMachineFact
     return loginUiModel
   }
 
-  fun dispatchAction(action: LoginAction) = actions.tryEmit(value = action)
+  fun dispatchAction(action: LoginAction) {
+    actions.tryEmit(value = action)
+  }
 }
 
 private fun LoginUiModel.mapToLoginUiModel(loginState: LoginState) =

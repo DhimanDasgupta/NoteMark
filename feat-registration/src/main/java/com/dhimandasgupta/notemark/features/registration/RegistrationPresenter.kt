@@ -84,7 +84,9 @@ class RegistrationPresenter(private val registrationStateMachine: RegistrationSt
     return registrationUiModel
   }
 
-  fun dispatchAction(action: RegistrationAction) = actions.tryEmit(value = action)
+  fun dispatchAction(action: RegistrationAction) {
+    actions.tryEmit(value = action)
+  }
 }
 
 private fun RegistrationUiModel.mapToRegistrationModel(registrationState: RegistrationState) =

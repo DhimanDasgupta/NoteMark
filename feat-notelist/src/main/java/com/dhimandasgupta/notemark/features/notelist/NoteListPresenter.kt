@@ -123,9 +123,13 @@ class NoteListPresenter(
     return noteListUiModel
   }
 
-  fun dispatchAction(action: NoteListAction) = actions.tryEmit(action)
+  fun dispatchAction(action: NoteListAction) {
+    actions.tryEmit(value = action)
+  }
 
-  fun dispatchAppAction(action: AppAction) = appActions.tryEmit(action)
+  fun dispatchAppAction(action: AppAction) {
+    appActions.tryEmit(value = action)
+  }
 }
 
 private fun mapToNoteListUiModel(

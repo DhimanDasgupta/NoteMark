@@ -80,7 +80,9 @@ class AddNotePresenter(private val addNoteStateMachineFactory: AddNoteStateMachi
     return addNoteUiModel
   }
 
-  fun dispatchAction(action: AddNoteAction) = actions.tryEmit(value = action)
+  fun dispatchAction(action: AddNoteAction) {
+    actions.tryEmit(value = action)
+  }
 }
 
 private fun AddNoteUiModel.mapToAddNoteUiModel(addNoteState: AddNoteState) =
