@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -94,11 +95,7 @@ internal fun AddNotePane(
   val layoutType = getDeviceLayoutType()
 
   Column(
-    modifier =
-      modifier
-        .styleable(null, NoteMarkTheme.styles.screenStyle, style)
-        .fillMaxWidth()
-        .wrapContentHeight(align = Alignment.Top),
+    modifier = modifier.styleable(null, NoteMarkTheme.styles.screenStyle, style).fillMaxSize(),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     AddNoteToolbar(
@@ -200,17 +197,7 @@ private fun AddNoteBody(
   LaunchedEffect(key1 = Unit) { focusManager.clearFocus() }
 
   Box(
-    modifier =
-      modifier
-        .styleable(null, style)
-        .fillMaxSize()
-        .padding(
-          bottom =
-            WindowInsets.navigationBars
-              .union(insets = WindowInsets.displayCutout)
-              .asPaddingValues()
-              .calculateBottomPadding() + 16.dp
-        ),
+    modifier = modifier.styleable(null, style).fillMaxSize(),
     contentAlignment = Alignment.Center,
   ) {
     Column(
@@ -243,6 +230,17 @@ private fun AddNoteBody(
         onContentChanged = { content ->
           addNoteAction(AddNoteAction.UpdateContent(content = content))
         },
+      )
+
+      Spacer(
+        modifier =
+          Modifier.padding(
+            bottom =
+              WindowInsets.navigationBars
+                .union(insets = WindowInsets.displayCutout)
+                .asPaddingValues()
+                .calculateBottomPadding() + 16.dp
+          )
       )
     }
   }

@@ -317,7 +317,7 @@ private fun EditNoteBody(
     derivedStateOf {
       // value reaches maxValue at the very bottom
       !scrollState.isScrollInProgress &&
-        scrollState.value >= scrollState.maxValue * 0.85f /*&& scrollState.maxValue >= 0*/
+        scrollState.value >= scrollState.maxValue * 0.8f /*&& scrollState.maxValue >= 0*/
     }
   }
 
@@ -361,17 +361,7 @@ private fun EditNoteBody(
   }
 
   Box(
-    modifier =
-      modifier
-        .styleable(null, style)
-        .fillMaxSize()
-        .padding(
-          bottom =
-            WindowInsets.navigationBars
-              .union(insets = WindowInsets.displayCutout)
-              .asPaddingValues()
-              .calculateBottomPadding() + 16.dp
-        ),
+    modifier = modifier.styleable(null, style).fillMaxSize(),
     contentAlignment = Alignment.Center,
   ) {
     Column(
@@ -379,7 +369,13 @@ private fun EditNoteBody(
         Modifier.fillMaxSize()
           .verticalScroll(scrollState)
           .windowInsetsPadding(insets = WindowInsets.ime)
-          .padding(vertical = 16.dp),
+          .padding(
+            bottom =
+              WindowInsets.navigationBars
+                .union(insets = WindowInsets.displayCutout)
+                .asPaddingValues()
+                .calculateBottomPadding() + 16.dp
+          ),
       verticalArrangement = Arrangement.Top,
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -475,7 +471,15 @@ private fun EditNoteBody(
     }
 
     Box(
-      modifier = Modifier.fillMaxSize(),
+      modifier =
+        Modifier.fillMaxSize()
+          .padding(
+            bottom =
+              WindowInsets.navigationBars
+                .union(insets = WindowInsets.displayCutout)
+                .asPaddingValues()
+                .calculateBottomPadding() + 16.dp
+          ),
       contentAlignment = Alignment.BottomCenter,
     ) {
       AnimatedVisibility(
