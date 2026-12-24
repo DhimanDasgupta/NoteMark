@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -80,6 +81,8 @@ import com.dhimandasgupta.notemark.ui.designsystem.compose.WindowSizePreviews
 import com.dhimandasgupta.notemark.ui.designsystem.compose.alignToSafeDrawing
 import com.dhimandasgupta.notemark.ui.designsystem.compose.getDeviceLayoutType
 import com.dhimandasgupta.notemark.ui.designsystem.compose.lifecycleAwareDebouncedClickable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
@@ -91,7 +94,9 @@ internal fun EditNotePane(
   modifier: Modifier = Modifier,
   style: Style = Style,
   editNoteUiModel: () -> EditNoteUiModel,
+  notePages: ImmutableList<NoteEntityUi> = persistentListOf(),
   editNoteAction: (EditNoteAction) -> Unit = {},
+  onNoteShown: (String) -> Unit = {},
   onCloseClicked: () -> Unit = {},
 ) {
   val updatedEditNoteUiModel by rememberUpdatedState(newValue = editNoteUiModel)
@@ -114,13 +119,25 @@ internal fun EditNotePane(
   }
 
   val editEnabled by remember { derivedStateOf { updatedEditNoteUiModel().editEnable } }
+  val isViewMode by remember {
+    derivedStateOf {
+      !updatedEditNoteUiModel().editEnable && !updatedEditNoteUiModel().isReaderMode
+    }
+  }
+  // Where the note was scrolled to when it was opened from the pager.
+  var openedScroll by rememberSaveable { mutableIntStateOf(value = 0) }
   val showLoading by remember {
     derivedStateOf {
       updatedEditNoteUiModel().content.isEmpty() && updatedEditNoteUiModel().title.isEmpty()
     }
   }
 
-  val layoutType = getDeviceLayoutType()
+  val bodyWidthFraction =
+    when (getDeviceLayoutType()) {
+      DeviceLayoutType.PHONE_PORTRAIT -> 1f
+      DeviceLayoutType.PHONE_LANDSCAPE -> 0.9f
+      else -> 0.85f
+    }
 
   Column(
     modifier =
@@ -131,6 +148,26 @@ internal fun EditNotePane(
         .padding(horizontal = 16.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
+    // Swapped without an animation: a body that lingers while fading out could still send its
+    // debounced title and content after another note was opened.
+    if (isViewMode && !showLoading && notePages.isNotEmpty()) {
+      // Each page scrolls as a whole, toolbar included.
+      NotePager(
+        modifier = Modifier.fillMaxSize(),
+        contentWidthFraction = bodyWidthFraction,
+        notePages = notePages,
+        openedNote = updatedEditNoteUiModel,
+        openedScroll = openedScroll,
+        onNoteShown = onNoteShown,
+        onOpen = { uuid, mode, scroll ->
+          openedScroll = scroll
+          editNoteAction(EditNoteAction.OpenNote(uuid = uuid, mode = mode))
+        },
+        onCloseClicked = onCloseClicked,
+      )
+      return@Column
+    }
+
     EditNoteToolbar(
       modifier = Modifier.wrapContentHeight(align = Alignment.Top),
       editEnabled = editEnabled,
@@ -163,14 +200,7 @@ internal fun EditNotePane(
     ) {
       EditNoteBody(
         modifier =
-          Modifier.fillMaxWidth(
-              fraction =
-                when (layoutType) {
-                  DeviceLayoutType.PHONE_PORTRAIT -> 1f
-                  DeviceLayoutType.PHONE_LANDSCAPE -> 0.9f
-                  else -> 0.85f
-                }
-            )
+          Modifier.fillMaxWidth(fraction = bodyWidthFraction)
             .fillMaxHeight(fraction = 1f)
             .lifecycleAwareDebouncedClickable(
               onClick = {
@@ -179,6 +209,7 @@ internal fun EditNotePane(
                 }
               }
             ),
+        initialScroll = openedScroll,
         editNoteUiModel = updatedEditNoteUiModel,
         editNoteAction = editNoteAction,
       )
@@ -248,48 +279,62 @@ private fun EditNoteToolbar(
     enter = expandVertically(),
     exit = shrinkVertically(),
   ) {
+    ViewNoteToolbar(
+      modifier = modifier,
+      style = style,
+      onCloseClicked = onCloseClicked,
+    )
+  }
+}
+
+/** The toolbar shown while the note is not being edited. */
+@Composable
+internal fun ViewNoteToolbar(
+  modifier: Modifier = Modifier,
+  style: Style = Style,
+  onCloseClicked: () -> Unit,
+) {
+  Row(
+    modifier =
+      modifier
+        .styleable(null, NoteMarkTheme.styles.toolbarStyle, style)
+        .fillMaxWidth()
+        .padding(
+          start =
+            WindowInsets.systemBars
+              .union(insets = WindowInsets.displayCutout)
+              .asPaddingValues()
+              .calculateLeftPadding(LayoutDirection.Ltr) + 0.dp,
+          top =
+            WindowInsets.systemBars
+              .union(insets = WindowInsets.displayCutout)
+              .asPaddingValues()
+              .calculateTopPadding(),
+          end =
+            WindowInsets.systemBars
+              .union(insets = WindowInsets.displayCutout)
+              .asPaddingValues()
+              .calculateEndPadding(LayoutDirection.Ltr) + 16.dp,
+        ),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
     Row(
-      modifier =
-        modifier
-          .styleable(null, NoteMarkTheme.styles.toolbarStyle, style)
-          .fillMaxWidth()
-          .padding(
-            start =
-              WindowInsets.systemBars
-                .union(insets = WindowInsets.displayCutout)
-                .asPaddingValues()
-                .calculateLeftPadding(LayoutDirection.Ltr) + 0.dp,
-            top =
-              WindowInsets.systemBars
-                .union(insets = WindowInsets.displayCutout)
-                .asPaddingValues()
-                .calculateTopPadding() + 16.dp,
-            end =
-              WindowInsets.systemBars
-                .union(insets = WindowInsets.displayCutout)
-                .asPaddingValues()
-                .calculateEndPadding(LayoutDirection.Ltr) + 16.dp,
-          ),
-      horizontalArrangement = Arrangement.SpaceBetween,
+      modifier = Modifier.lifecycleAwareDebouncedClickable { onCloseClicked() },
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Row(
-        modifier = Modifier.lifecycleAwareDebouncedClickable { onCloseClicked() },
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Icon(
-          painter = painterResource(id = ComposeR.drawable.ic_back_arrow),
-          contentDescription = "Settings",
-          tint = colorScheme.primary,
-          modifier = Modifier.requiredSize(size = 32.dp),
-        )
+      Icon(
+        painter = painterResource(id = ComposeR.drawable.ic_back_arrow),
+        contentDescription = "Settings",
+        tint = colorScheme.primary,
+        modifier = Modifier.requiredSize(size = 32.dp),
+      )
 
-        Text(
-          text = "All Notes".uppercase(),
-          style = typography.titleSmall,
-          color = colorScheme.primary,
-        )
-      }
+      Text(
+        text = "All Notes".uppercase(),
+        style = typography.titleSmall,
+        color = colorScheme.primary,
+      )
     }
   }
 }
@@ -299,11 +344,12 @@ private fun EditNoteToolbar(
 private fun EditNoteBody(
   modifier: Modifier = Modifier,
   style: Style = Style,
+  initialScroll: Int = 0,
   editNoteUiModel: () -> EditNoteUiModel,
   editNoteAction: (EditNoteAction) -> Unit = {},
 ) {
   val focusManager = LocalFocusManager.current
-  val scrollState = rememberScrollState()
+  val scrollState = rememberScrollState(initial = initialScroll)
 
   LaunchedEffect(key1 = Unit) { focusManager.clearFocus() }
 
@@ -502,7 +548,7 @@ private fun EditNoteBody(
 }
 
 @Composable
-private fun NoteDateTime(
+internal fun NoteDateTime(
   modifier: Modifier = Modifier,
   style: Style = Style,
   dateCreated: String,
@@ -555,7 +601,7 @@ private fun NoteDateTime(
 }
 
 @Composable
-private fun EditAndViewMode(
+internal fun EditAndViewMode(
   modifier: Modifier = Modifier,
   style: Style = Style,
   onEditClicked: () -> Unit,

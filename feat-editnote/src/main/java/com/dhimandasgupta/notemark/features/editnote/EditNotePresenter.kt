@@ -8,12 +8,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.dhimandasgupta.notemark.database.NoteEntity
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.cancellable
 import kotlinx.coroutines.flow.catch
@@ -21,6 +26,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
@@ -75,6 +81,17 @@ class EditNotePresenter(
   private val editNoteStateMachineFactory = editNoteStateMachineFactoryBuilder.create(noteId)
   private val actions = MutableSharedFlow<EditNoteAction>(extraBufferCapacity = 10)
 
+  /**
+   * Every note in list order, for swiping between them. Kept out of [EditNoteUiModel], which is
+   * written to the saved instance state. If loading fails, only the open note is shown.
+   */
+  val notePages: Flow<ImmutableList<NoteEntityUi>> =
+    editNoteStateMachineFactory.noteMarkRepository
+      .getAllNotes()
+      .map { notes -> notes.map { note -> note.toNoteEntityUi() }.toImmutableList() }
+      .catch { emit(value = persistentListOf()) }
+      .flowOn(context = Dispatchers.Default)
+
   @OptIn(ExperimentalCoroutinesApi::class)
   @Composable
   fun uiModel(): EditNoteUiModel {
@@ -126,18 +143,20 @@ private fun EditNoteUiModel.mapToEditNoteUiModel(editNoteState: EditNoteState) =
   copy(
     title = editNoteState.title,
     content = editNoteState.content,
-    noteEntity =
-      NoteEntityUi(
-        id = editNoteState.noteEntity?.id ?: 0,
-        title = editNoteState.noteEntity?.title ?: "",
-        content = editNoteState.noteEntity?.content ?: "",
-        createdAt = editNoteState.noteEntity?.createdAt ?: "",
-        lastEditedAt = editNoteState.noteEntity?.lastEditedAt ?: "",
-        uuid = editNoteState.noteEntity?.uuid ?: "",
-        synced = editNoteState.noteEntity?.synced ?: false,
-        markAsDeleted = editNoteState.noteEntity?.markAsDeleted ?: false,
-      ),
+    noteEntity = editNoteState.noteEntity?.toNoteEntityUi(),
     saved = editNoteState.saved,
     editEnable = editNoteState.mode == Mode.EditMode,
     isReaderMode = editNoteState.mode == Mode.ReaderMode,
+  )
+
+private fun NoteEntity.toNoteEntityUi() =
+  NoteEntityUi(
+    id = id,
+    title = title,
+    content = content,
+    createdAt = createdAt,
+    lastEditedAt = lastEditedAt,
+    uuid = uuid,
+    synced = synced,
+    markAsDeleted = markAsDeleted,
   )

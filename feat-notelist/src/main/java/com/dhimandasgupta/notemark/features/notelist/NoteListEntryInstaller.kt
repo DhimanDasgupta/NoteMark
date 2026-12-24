@@ -8,11 +8,10 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.dhimandasgupta.notemark.common.navigation.EntryInstaller
 import com.dhimandasgupta.notemark.common.navigation.NoteCreateNavKey
-import com.dhimandasgupta.notemark.common.navigation.NoteEditNavKey
 import com.dhimandasgupta.notemark.common.navigation.NoteListNavKey
 import com.dhimandasgupta.notemark.common.navigation.SettingsNavKey
-import com.dhimandasgupta.notemark.common.navigation.clearNoteEditNavKeys
 import com.dhimandasgupta.notemark.common.navigation.isSettingsOpen
+import com.dhimandasgupta.notemark.common.navigation.openNoteEdit
 import com.dhimandasgupta.notemark.common.navigation.resetToLauncherAfterLogout
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
@@ -36,12 +35,7 @@ class NoteListEntryInstaller(private val noteListPresenter: () -> NoteListPresen
         noteListPresenter = presenter,
         navigateToLauncherIfLoggedOut = { backStack.resetToLauncherAfterLogout() },
         navigateToAdd = { backStack.add(NoteCreateNavKey) },
-        navigateToEdit = { uuid ->
-          backStack.apply {
-            clearNoteEditNavKeys()
-            add(NoteEditNavKey(uuid))
-          }
-        },
+        navigateToEdit = { uuid -> backStack.openNoteEdit(uuid = uuid) },
         navigateToSettings = {
           if (!backStack.isSettingsOpen()) {
             backStack.add(SettingsNavKey)

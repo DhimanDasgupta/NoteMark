@@ -25,6 +25,7 @@ dependencies {
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.material3.adaptive.navigation3)
   implementation(libs.kotlinx.coroutines.core)
+  implementation(libs.kotlinx.collections.immutable)
   implementation(libs.kotlinx.serialization.core)
   implementation(libs.flow.redux)
   implementation(libs.molecule)

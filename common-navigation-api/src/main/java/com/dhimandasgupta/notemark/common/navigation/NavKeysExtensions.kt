@@ -15,6 +15,29 @@ fun NavBackStack<NavKey>.clearNoteEditNavKeys(): Boolean = removeAll { navKey ->
   navKey is NoteEditNavKey
 }
 
+/** Opens the note [uuid], replacing the open one. The screen is kept if it already shows [uuid]. */
+fun NavBackStack<NavKey>.openNoteEdit(uuid: String) {
+  val current = filterIsInstance<NoteEditNavKey>().lastOrNull()
+  clearNoteEditNavKeys()
+  add(
+    when {
+      current == null -> NoteEditNavKey(noteId = uuid)
+      current.shownNoteId == uuid -> current
+      else -> NoteEditNavKey(noteId = uuid, openId = current.openId + 1)
+    }
+  )
+}
+
+/** Records that the edit note screen opened as [navKey] now shows the note [uuid]. */
+fun NavBackStack<NavKey>.noteEditShows(navKey: NoteEditNavKey, uuid: String) {
+  val index = indexOfLast { key ->
+    key is NoteEditNavKey && key.contentKey == navKey.contentKey
+  }
+  if (index == -1) return
+  val current = this[index] as NoteEditNavKey
+  if (current.shownNoteId != uuid) this[index] = current.copy(shownNoteId = uuid)
+}
+
 fun NavBackStack<NavKey>.isSettingsOpen(): Boolean = last() == SettingsNavKey
 
 fun NavBackStack<NavKey>.removeSettingsKey(): Boolean = removeIf { navKey ->

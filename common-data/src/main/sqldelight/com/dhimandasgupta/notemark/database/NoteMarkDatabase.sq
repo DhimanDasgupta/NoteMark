@@ -43,7 +43,7 @@ getAllNotes:
 SELECT *
 FROM NoteEntity
 WHERE markAsDeleted = 0
-ORDER BY lastEditedAt DESC;
+ORDER BY lastEditedAt DESC, id DESC;
 
 -- Every row, including those marked as deleted. Snapshot the sync reconciles the server list against.
 getAllNotesForSync:

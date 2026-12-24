@@ -5,8 +5,10 @@ import androidx.compose.foundation.style.Style
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
@@ -19,6 +21,7 @@ import com.dhimandasgupta.notemark.common.android.setDarkStatusBarIcons
 import com.dhimandasgupta.notemark.common.android.turnOffImmersiveMode
 import com.dhimandasgupta.notemark.common.android.turnOnImmersiveMode
 import com.dhimandasgupta.notemark.common.android.unlockOrientation
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -26,6 +29,7 @@ internal fun EditNoteEntry(
   modifier: Modifier = Modifier,
   style: Style = Style,
   editNotePresenter: EditNotePresenter,
+  onNoteShown: (String) -> Unit,
   navigateUp: () -> Unit,
 ) {
   val activity = LocalActivity.current ?: return
@@ -34,6 +38,9 @@ internal fun EditNoteEntry(
   var editNoteUiModel by rememberSerializable {
     mutableStateOf(value = EditNoteUiModel.defaultOrEmpty)
   }
+  val notePages by
+    remember(key1 = editNotePresenter) { editNotePresenter.notePages }
+      .collectAsState(initial = persistentListOf())
   val editNoteAction by rememberUpdatedState(newValue = editNotePresenter::dispatchAction)
 
   LaunchedEffect(key1 = Unit) {
@@ -67,7 +74,9 @@ internal fun EditNoteEntry(
     modifier = modifier,
     style = style,
     editNoteUiModel = { editNoteUiModel },
+    notePages = notePages,
     editNoteAction = { action -> editNoteAction(action) },
+    onNoteShown = onNoteShown,
     onCloseClicked = { navigateUp() },
   )
 }

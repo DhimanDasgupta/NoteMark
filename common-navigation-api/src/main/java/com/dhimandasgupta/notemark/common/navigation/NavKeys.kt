@@ -17,6 +17,21 @@ interface PostLoginNavKey : NavKey
 
 @Serializable data object NoteCreateNavKey : PostLoginNavKey
 
-@Serializable data class NoteEditNavKey(val noteId: String) : PostLoginNavKey
+/**
+ * The edit note screen, opened on [noteId].
+ *
+ * The user can swipe to other notes there; [shownNoteId] follows along. It is left out of
+ * [contentKey], so following it does not rebuild the screen. [openId] tells apart opening the same
+ * note again after swiping away from it.
+ */
+@Serializable
+data class NoteEditNavKey(
+  val noteId: String,
+  val shownNoteId: String = noteId,
+  val openId: Int = 0,
+) : PostLoginNavKey {
+  val contentKey: String
+    get() = "NoteEditNavKey:$noteId:$openId"
+}
 
 @Serializable data object SettingsNavKey : PostLoginNavKey

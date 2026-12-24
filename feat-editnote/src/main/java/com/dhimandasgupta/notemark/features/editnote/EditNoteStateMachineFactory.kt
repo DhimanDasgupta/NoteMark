@@ -39,6 +39,9 @@ sealed interface EditNoteAction {
 
   data class ModeChange(val mode: Mode) : EditNoteAction
 
+  /** Shows the note [uuid] in [mode], loading it first if another note is open. */
+  data class OpenNote(val uuid: String, val mode: Mode) : EditNoteAction
+
   data object Save : EditNoteAction
 }
 
@@ -95,6 +98,24 @@ class EditNoteStateMachineFactory(
         }
         on<EditNoteAction.ModeChange> { action ->
           mutate { copy(mode = action.mode) }
+        }
+        on<EditNoteAction.OpenNote> { action ->
+          // Only the mode changes for the note that is already open, so an unsaved draft is kept.
+          if (snapshot.noteEntity?.uuid == action.uuid) {
+            return@on mutate { copy(mode = action.mode) }
+          }
+
+          noteMarkRepository.getNoteByUUID(uuid = action.uuid)?.let { noteEntity ->
+            mutate {
+              copy(
+                title = noteEntity.title,
+                content = noteEntity.content,
+                noteEntity = noteEntity,
+                saved = null,
+                mode = action.mode,
+              )
+            }
+          } ?: noChange()
         }
       }
     }
