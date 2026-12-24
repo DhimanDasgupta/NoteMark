@@ -30,16 +30,14 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import org.junit.Ignore
 import org.junit.Test
 
 private val EMIT_RATE = 500.milliseconds
 private val VERY_SLOW = EMIT_RATE.times(2)
 private val VERY_FAST = EMIT_RATE.div(2)
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class CoroutineHelpers {
-  private fun dataFlow(n: Int): Flow<Int> = flow {
+  private fun dataFlow(n: Int = 10): Flow<Int> = flow {
     repeat(n) {
       emit(it)
       delay(EMIT_RATE)
@@ -52,7 +50,7 @@ class CoroutineHelpers {
     var time = 0L
 
     withContext(Dispatchers.Default) {
-      dataFlow(10)
+      dataFlow()
         .enqueueWithDelay(period = period)
         .onEach {
           val current = currentTimeMillis()
@@ -72,7 +70,7 @@ class CoroutineHelpers {
     var time = 0L
 
     withContext(Dispatchers.Default) {
-      dataFlow(10)
+      dataFlow()
         .enqueueWithDelay(period = period)
         .onEach {
           val current = currentTimeMillis()
@@ -89,7 +87,6 @@ class CoroutineHelpers {
   private fun currentTimeMillis(): Long = Clock.System.now().toEpochMilliseconds()
 }
 
-@Ignore("This needs to be fixed.")
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapAsyncConcurrencyTest {
   private val anyConcurrency = 3
@@ -136,19 +133,19 @@ class MapAsyncConcurrencyTest {
     val transforms =
       listOf(
         suspend {
-          delay(3000)
+          delay(3000.milliseconds)
           "A"
         },
         suspend {
-          delay(2000)
+          delay(2000.milliseconds)
           "B"
         },
         suspend {
-          delay(4000)
+          delay(4000.milliseconds)
           "C"
         },
         suspend {
-          delay(1000)
+          delay(1000.milliseconds)
           "D"
         },
       )
@@ -161,7 +158,7 @@ class MapAsyncConcurrencyTest {
   @Test
   fun should_limit_concurrency_for_single_delay() = runTest {
     val process: suspend (Int) -> Int = { i: Int ->
-      delay(1000)
+      delay(1000.milliseconds)
       i * i
     }
 
@@ -181,23 +178,23 @@ class MapAsyncConcurrencyTest {
       val transforms =
         listOf(
           suspend {
-            delay(3000)
+            delay(3000.milliseconds)
             "A"
           },
           suspend {
-            delay(2000)
+            delay(2000.milliseconds)
             "B"
           },
           suspend {
-            delay(4000)
+            delay(4000.milliseconds)
             "C"
           },
           suspend {
-            delay(1000)
+            delay(1000.milliseconds)
             "D"
           },
           suspend {
-            delay(2000)
+            delay(2000.milliseconds)
             "E"
           },
         )
@@ -237,11 +234,11 @@ class MapAsyncConcurrencyTest {
     val parentJob = launch {
       listOf("A").mapAsync(concurrency = anyConcurrency) {
         job = currentCoroutineContext().job
-        delay(Long.MAX_VALUE)
+        delay(Long.MAX_VALUE.milliseconds)
       }
     }
 
-    delay(1000)
+    delay(1000.milliseconds)
     parentJob.cancel()
     assertEquals(true, job?.isCancelled)
   }
@@ -255,7 +252,6 @@ private fun <T1, T2> testFor(vararg data: Pair<T1, T2>, body: suspend TestScope.
   }
 }
 
-@Ignore("This needs to be fixed.")
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapAsyncTest {
   @Test
@@ -282,19 +278,19 @@ class MapAsyncTest {
     val transforms: List<suspend () -> String> =
       listOf(
         {
-          delay(3000)
+          delay(3000.milliseconds)
           "A"
         },
         {
-          delay(2000)
+          delay(2000.milliseconds)
           "B"
         },
         {
-          delay(4000)
+          delay(4000.milliseconds)
           "C"
         },
         {
-          delay(1000)
+          delay(1000.milliseconds)
           "D"
         },
       )
@@ -334,19 +330,17 @@ class MapAsyncTest {
     val parentJob = launch {
       listOf("A").mapAsync {
         job = currentCoroutineContext().job
-        delay(Long.MAX_VALUE)
+        delay(Long.MAX_VALUE.milliseconds)
       }
     }
 
-    delay(1000)
+    delay(1000.milliseconds)
     parentJob.cancel()
     assertEquals(true, job?.isCancelled)
   }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class OnEachBatchTest {
-
   @Test
   fun `should invoke action for full batches`() = runTest {
     val batches = mutableListOf<List<Int>>()
@@ -440,7 +434,7 @@ class OnEachBatchTest {
     val flow = flow {
       emit(1)
       emit(2)
-      delay(1000)
+      delay(1000.milliseconds)
       emit(3)
     }
 
@@ -448,7 +442,7 @@ class OnEachBatchTest {
       flow.onEachBatch(3) { batches.add(it) }.collect()
     }
 
-    delay(500)
+    delay(500.milliseconds)
     job.cancelAndJoin()
 
     assertEquals(listOf(listOf(1, 2)), batches, "Should flush remaining elements when cancelled")
@@ -470,16 +464,15 @@ class OnEachBatchTest {
   }
 }
 
-@Ignore("This needs to be fixed.")
 @OptIn(ExperimentalCoroutinesApi::class)
 class RaceOfTest {
 
   @Test
   fun should_wait_for_the_fastest() = runTest {
     raceOf(
-      { delay(3) },
-      { delay(1) },
-      { delay(2) },
+      { delay(3.milliseconds) },
+      { delay(1.milliseconds) },
+      { delay(2.milliseconds) },
     )
     assertEquals(1, currentTime)
   }
@@ -490,7 +483,7 @@ class RaceOfTest {
       List<suspend CoroutineScope.() -> Long>(1000) { i ->
           {
             val num = (i + 100).toLong()
-            delay(num)
+            delay(num.milliseconds)
             num
           }
         }
@@ -506,15 +499,15 @@ class RaceOfTest {
     val result =
       raceOf(
         {
-          delay(3000)
+          delay(3000.milliseconds)
           "C"
         },
         {
-          delay(1000)
+          delay(1000.milliseconds)
           "A"
         },
         {
-          delay(2000)
+          delay(2000.milliseconds)
           "B"
         },
       )
@@ -528,12 +521,12 @@ class RaceOfTest {
     val result =
       raceOf(
         {
-          delay(1000)
+          delay(1000.milliseconds)
           "A"
         },
         {
           slowerJob = currentCoroutineContext().job
-          delay(2000)
+          delay(2000.milliseconds)
           "B"
         },
       )
@@ -547,14 +540,14 @@ class RaceOfTest {
     var innerJob: Job? = null
     val job = launch {
       raceOf(
-        { delay(1000) },
+        { delay(1000.milliseconds) },
         {
           innerJob = currentCoroutineContext().job
-          delay(2000)
+          delay(2000.milliseconds)
         },
       )
     }
-    delay(500)
+    delay(500.milliseconds)
     assertEquals(true, innerJob?.isActive)
     job.cancel()
     assertEquals(true, innerJob?.isCancelled)
@@ -567,38 +560,37 @@ class RaceOfTest {
     val coroutineName1 = CoroutineName("ABC")
     withContext(coroutineName1) {
       raceOf(
-        { delay(1000) },
+        { delay(1000.milliseconds) },
         {
           innerCtx = currentCoroutineContext()
-          delay(2000)
+          delay(2000.milliseconds)
         },
       )
     }
-    delay(500)
+    delay(500.milliseconds)
     assertEquals(coroutineName1, innerCtx?.get(CoroutineName))
 
     val coroutineName2 = CoroutineName("DEF")
     withContext(coroutineName2) {
       raceOf(
-        { delay(1000) },
+        { delay(1000.milliseconds) },
         {
           innerCtx = currentCoroutineContext()
-          delay(2000)
+          delay(2000.milliseconds)
         },
       )
     }
-    delay(500)
+    delay(500.milliseconds)
     assertEquals(coroutineName2, innerCtx?.get(CoroutineName))
   }
 }
 
-@Ignore("This needs to be fixed.")
 @OptIn(ExperimentalCoroutinesApi::class)
 class SuspendLazyTest {
   @Test
   fun should_produce_value() = runTest {
     val lazyValue = suspendLazy {
-      delay(1000)
+      delay(1000.milliseconds)
       123
     }
     assertEquals(123, lazyValue())
@@ -609,7 +601,7 @@ class SuspendLazyTest {
   fun should_not_recalculate_value() = runTest {
     var next = 1
     val lazyValue = suspendLazy {
-      delay(1000)
+      delay(1000.milliseconds)
       next++
     }
     assertEquals(1, lazyValue())
@@ -657,14 +649,14 @@ class SuspendLazyTest {
   @Test
   fun should_set_is_initialized() = runTest {
     val lazyValue = suspendLazy {
-      delay(1000)
+      delay(1000.milliseconds)
       123
     }
 
     assertEquals(false, lazyValue.isInitialized)
     launch { lazyValue() }
     assertEquals(false, lazyValue.isInitialized)
-    advanceTimeBy(1000)
+    advanceTimeBy(1000.milliseconds)
     assertEquals(false, lazyValue.isInitialized)
     runCurrent()
     assertEquals(true, lazyValue.isInitialized)
