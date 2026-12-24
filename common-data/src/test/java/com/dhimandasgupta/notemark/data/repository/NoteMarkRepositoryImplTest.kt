@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-class RemoteNoteMergeTest {
+class NoteMarkRepositoryImplTest {
   private val repository = InMemoryNoteRepository()
 
   @Test

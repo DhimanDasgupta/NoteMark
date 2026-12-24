@@ -3,6 +3,7 @@ package com.dhimandasgupta.notemark.data.repository
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import com.dhimandasgupta.notemark.common.extensions.kotlin.isIsoTimestampAfter
 import com.dhimandasgupta.notemark.data.local.datasource.NoteMarkLocalDataSource
 import com.dhimandasgupta.notemark.data.remote.datasource.NoteMarkApiDataSource
 import com.dhimandasgupta.notemark.data.remote.model.Note
@@ -21,8 +22,7 @@ import kotlinx.coroutines.flow.Flow
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 @Inject
-class NoteMarkRepositoryImpl
-internal constructor(
+class NoteMarkRepositoryImpl(
   localDataSource: Lazy<NoteMarkLocalDataSource>,
   remoteDataSource: Lazy<NoteMarkApiDataSource>,
 ) : NoteMarkRepository {
@@ -108,6 +108,101 @@ internal constructor(
       currentCoroutineContext().ensureActive()
       false
     }
+
+  override suspend fun mergeRemoteNotes(
+    remoteNotes: Map<String, Note>,
+    localNotes: List<NoteEntity>,
+  ) {
+    val localNotesByUuid = localNotes.associateBy { note -> note.uuid }
+
+    insertRemoteNotesIfMissing(
+      remoteNotes = remoteNotes.values.filter { note -> note.uuid !in localNotesByUuid }
+    )
+
+    remoteNotes.values.forEach { remoteNote ->
+      val localNote = localNotesByUuid[remoteNote.uuid] ?: return@forEach
+      if (localNote.markAsDeleted) return@forEach
+      if (isIsoTimestampAfter(first = remoteNote.lastEditedAt, second = localNote.lastEditedAt)) {
+        replaceWithRemoteNote(
+          remoteNote = remoteNote,
+          expectedLastEditedAt = localNote.lastEditedAt,
+        )
+      }
+    }
+
+    // A note that was synced before but is gone from the server was deleted on another device.
+    localNotes
+      .asSequence()
+      .filter { note -> note.synced && !note.markAsDeleted && note.uuid !in remoteNotes }
+      .forEach { note ->
+        deleteSyncedNoteIfUnchanged(
+          uuid = note.uuid,
+          lastEditedAt = note.lastEditedAt,
+        )
+      }
+  }
+
+  override suspend fun mergeRemoteNotes(remoteNotes: List<Note>): Unit =
+    mergeRemoteNotes(
+      remoteNotes = remoteNotes.associateBy { note -> note.uuid },
+      localNotes = getAllNotesForSync(),
+    )
+
+  override suspend fun pushDeletes(
+    localNotes: List<NoteEntity>,
+    remoteNotes: Map<String, Note>,
+  ): Boolean {
+    var allSucceeded = true
+    localNotes
+      .asSequence()
+      .filter { note -> note.markAsDeleted }
+      .forEach { note ->
+        // A note that never reached the server only needs removing here.
+        val deletedRemotely = note.uuid !in remoteNotes || deleteRemoteNote(note)
+        if (deletedRemotely) {
+          deleteLocalNote(noteEntity = note)
+        } else {
+          allSucceeded = false
+        }
+      }
+    return allSucceeded
+  }
+
+  override suspend fun pushChanges(
+    localNotes: List<NoteEntity>,
+    remoteNotes: Map<String, Note>,
+  ): Boolean {
+    var allSucceeded = true
+    localNotes
+      .asSequence()
+      .filter { note -> !note.synced && !note.markAsDeleted }
+      .forEach { note ->
+        val remoteNote = remoteNotes[note.uuid]
+        val uploaded =
+          when {
+            remoteNote == null -> createNewRemoteNote(noteEntity = note)
+            // The server copy is newer; mergeRemoteNotes takes it.
+            isIsoTimestampAfter(first = remoteNote.lastEditedAt, second = note.lastEditedAt) ->
+              return@forEach
+            else ->
+              updateRemoteNote(
+                title = note.title,
+                content = note.content,
+                lastEditedAt = note.lastEditedAt,
+                noteEntity = note,
+              )
+          }
+        if (uploaded) {
+          markSyncedIfUnchanged(
+            uuid = note.uuid,
+            lastEditedAt = note.lastEditedAt,
+          )
+        } else {
+          allSucceeded = false
+        }
+      }
+    return allSucceeded
+  }
 
   override suspend fun insertRemoteNotesIfMissing(remoteNotes: List<Note>): Boolean =
     localDataSource.insertRemoteNotesIfMissing(

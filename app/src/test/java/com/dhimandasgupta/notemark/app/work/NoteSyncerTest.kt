@@ -1,9 +1,14 @@
 package com.dhimandasgupta.notemark.app.work
 
+import androidx.paging.PagingSource
+import com.dhimandasgupta.notemark.data.local.datasource.NoteMarkLocalDataSource
 import com.dhimandasgupta.notemark.data.remote.api.AuthenticationException
+import com.dhimandasgupta.notemark.data.remote.datasource.NoteMarkApiDataSource
 import com.dhimandasgupta.notemark.data.remote.model.Note
 import com.dhimandasgupta.notemark.data.remote.model.NoteResponse
-import com.dhimandasgupta.notemark.data.repository.NoteMarkRepository
+import com.dhimandasgupta.notemark.data.remote.model.RefreshRequest
+import com.dhimandasgupta.notemark.data.remote.model.extension.toNote
+import com.dhimandasgupta.notemark.data.repository.NoteMarkRepositoryImpl
 import com.dhimandasgupta.notemark.data.repository.SyncRepository
 import com.dhimandasgupta.notemark.data.repository.UserRepository
 import com.dhimandasgupta.notemark.database.NoteEntity
@@ -14,57 +19,64 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class NoteSyncerTest {
-  private val noteRepository = InMemoryNoteRepository()
+  private val localNotes = InMemoryLocalDataSource()
+  private val server = InMemoryApiDataSource()
   private val syncRepository = RecordingSyncRepository()
   private val userRepository = RecordingUserRepository()
   private val syncer =
     NoteSyncer(
-      noteMarkRepository = noteRepository,
+      noteMarkRepository =
+        NoteMarkRepositoryImpl(
+          localDataSource = lazyOf(localNotes),
+          remoteDataSource = lazyOf(server),
+        ),
       syncRepository = syncRepository,
       userRepository = userRepository,
     )
 
   @Test
   fun `new local note is uploaded and marked synced`() = runTest {
-    noteRepository.local["a"] = localNote(uuid = "a", lastEditedAt = T1, synced = false)
+    localNotes.put(localNote(uuid = "a", lastEditedAt = T1, synced = false))
 
     assertEquals(SyncOutcome.Success, syncer.sync())
 
-    assertEquals(listOf("create a"), noteRepository.remoteCalls)
-    assertTrue(noteRepository.local.getValue("a").synced)
-    assertEquals(T1, noteRepository.remote.getValue("a").lastEditedAt)
+    assertEquals(listOf("create a"), server.calls)
+    assertTrue(localNotes.notes.value.getValue("a").synced)
+    assertEquals(T1, server.notes.getValue("a").lastEditedAt)
     assertTrue(syncRepository.lastUploadedTime.isNotEmpty())
   }
 
   @Test
   fun `note edited during upload stays unsynced with the edit kept`() = runTest {
-    noteRepository.local["a"] = localNote(uuid = "a", lastEditedAt = T1, synced = false)
-    noteRepository.onUpload = { note ->
-      noteRepository.local[note.uuid] =
-        note.copy(content = "edited meanwhile", lastEditedAt = T2, synced = false)
+    localNotes.put(localNote(uuid = "a", lastEditedAt = T1, synced = false))
+    server.onUpload = { note ->
+      localNotes.put(note.copy(content = "edited meanwhile", lastEditedAt = T2, synced = false))
     }
 
     syncer.sync()
 
-    val local = noteRepository.local.getValue("a")
+    val local = localNotes.notes.value.getValue("a")
     assertFalse(local.synced)
     assertEquals("edited meanwhile", local.content)
   }
 
   @Test
   fun `remote newer edit wins over an unsynced local edit`() = runTest {
-    noteRepository.local["a"] = localNote(uuid = "a", lastEditedAt = T1, synced = false)
-    noteRepository.remote["a"] = remoteNote(uuid = "a", lastEditedAt = T2, content = "server")
+    localNotes.put(localNote(uuid = "a", lastEditedAt = T1, synced = false))
+    server.notes["a"] = remoteNote(uuid = "a", lastEditedAt = T2, content = "server")
 
     assertEquals(SyncOutcome.Success, syncer.sync())
 
-    assertTrue(noteRepository.remoteCalls.isEmpty())
-    val local = noteRepository.local.getValue("a")
+    assertTrue(server.calls.isEmpty())
+    val local = localNotes.notes.value.getValue("a")
     assertEquals("server", local.content)
     assertEquals(T2, local.lastEditedAt)
     assertTrue(local.synced)
@@ -73,61 +85,60 @@ class NoteSyncerTest {
   @Test
   fun `timestamps with different UTC offsets compare by instant`() = runTest {
     // 09:30-02:00 is 11:30Z, so the local edit is newer although it sorts first as text.
-    noteRepository.local["a"] =
+    localNotes.put(
       localNote(uuid = "a", lastEditedAt = "2025-07-01T09:30:00-02:00", synced = false)
-    noteRepository.remote["a"] = remoteNote(uuid = "a", lastEditedAt = "2025-07-01T10:00:00Z")
+    )
+    server.notes["a"] = remoteNote(uuid = "a", lastEditedAt = "2025-07-01T10:00:00Z")
 
     syncer.sync()
 
-    assertEquals(listOf("update a"), noteRepository.remoteCalls)
-    assertTrue(noteRepository.local.getValue("a").synced)
+    assertEquals(listOf("update a"), server.calls)
+    assertTrue(localNotes.notes.value.getValue("a").synced)
   }
 
   @Test
   fun `server note is downloaded as synced`() = runTest {
-    noteRepository.remote["b"] = remoteNote(uuid = "b", lastEditedAt = T1)
+    server.notes["b"] = remoteNote(uuid = "b", lastEditedAt = T1)
 
     syncer.sync()
 
-    assertTrue(noteRepository.local.getValue("b").synced)
+    assertTrue(localNotes.notes.value.getValue("b").synced)
   }
 
   @Test
   fun `synced note missing from the server is deleted locally`() = runTest {
-    noteRepository.local["a"] = localNote(uuid = "a", lastEditedAt = T1, synced = true)
+    localNotes.put(localNote(uuid = "a", lastEditedAt = T1, synced = true))
 
     syncer.sync()
 
-    assertNull(noteRepository.local["a"])
+    assertNull(localNotes.notes.value["a"])
   }
 
   @Test
   fun `deleted note that never reached the server is removed without a remote call`() = runTest {
-    noteRepository.local["a"] =
-      localNote(uuid = "a", lastEditedAt = T1, synced = false, markAsDeleted = true)
+    localNotes.put(localNote(uuid = "a", lastEditedAt = T1, synced = false, markAsDeleted = true))
 
     assertEquals(SyncOutcome.Success, syncer.sync())
 
-    assertTrue(noteRepository.remoteCalls.isEmpty())
-    assertNull(noteRepository.local["a"])
+    assertTrue(server.calls.isEmpty())
+    assertNull(localNotes.notes.value["a"])
   }
 
   @Test
   fun `deleted note on the server is deleted remotely then locally`() = runTest {
-    noteRepository.local["a"] =
-      localNote(uuid = "a", lastEditedAt = T1, synced = true, markAsDeleted = true)
-    noteRepository.remote["a"] = remoteNote(uuid = "a", lastEditedAt = T1)
+    localNotes.put(localNote(uuid = "a", lastEditedAt = T1, synced = true, markAsDeleted = true))
+    server.notes["a"] = remoteNote(uuid = "a", lastEditedAt = T1)
 
     syncer.sync()
 
-    assertEquals(listOf("delete a"), noteRepository.remoteCalls)
-    assertNull(noteRepository.local["a"])
-    assertNull(noteRepository.remote["a"])
+    assertEquals(listOf("delete a"), server.calls)
+    assertNull(localNotes.notes.value["a"])
+    assertNull(server.notes["a"])
   }
 
   @Test
   fun `network failure retries and leaves the sync times unchanged`() = runTest {
-    noteRepository.remoteFailure = IOException("offline")
+    server.fetchFailure = IOException("offline")
 
     assertEquals(SyncOutcome.Retry, syncer.sync())
 
@@ -137,18 +148,18 @@ class NoteSyncerTest {
 
   @Test
   fun `failed upload retries and leaves the note unsynced`() = runTest {
-    noteRepository.local["a"] = localNote(uuid = "a", lastEditedAt = T1, synced = false)
-    noteRepository.failUploads = true
+    localNotes.put(localNote(uuid = "a", lastEditedAt = T1, synced = false))
+    server.failUploads = true
 
     assertEquals(SyncOutcome.Retry, syncer.sync())
 
-    assertFalse(noteRepository.local.getValue("a").synced)
+    assertFalse(localNotes.notes.value.getValue("a").synced)
     assertEquals("", syncRepository.lastUploadedTime)
   }
 
   @Test
   fun `authentication failure logs the user out without retrying`() = runTest {
-    noteRepository.remoteFailure = AuthenticationException(message = "expired")
+    server.fetchFailure = AuthenticationException(message = "expired")
 
     assertEquals(SyncOutcome.Failure, syncer.sync())
 
@@ -189,104 +200,122 @@ private fun remoteNote(
     lastEditedAt = lastEditedAt,
   )
 
-/** Local table and server in memory. Guarded writes follow the same rules as the SQL queries. */
-private class InMemoryNoteRepository(
-  private val delegate: NoteMarkRepository = FakeSuccessfulNoteRepository()
-) : NoteMarkRepository by delegate {
-  val local = mutableMapOf<String, NoteEntity>()
-  val remote = mutableMapOf<String, Note>()
-  val remoteCalls = mutableListOf<String>()
-  var remoteFailure: Throwable? = null
-  var failUploads = false
-  var onUpload: (NoteEntity) -> Unit = {}
+/** The notes table in memory. Guarded writes follow the same rules as the SQL queries. */
+private class InMemoryLocalDataSource : NoteMarkLocalDataSource {
+  val notes = MutableStateFlow<Map<String, NoteEntity>>(value = emptyMap())
 
-  override suspend fun getRemoteNotes(page: Int, size: Int): Result<NoteResponse> =
-    remoteFailure?.let { throwable -> Result.failure(throwable) }
-      ?: Result.success(NoteResponse(notes = remote.values.toList(), total = remote.size))
+  fun put(note: NoteEntity) = notes.update { notes -> notes + (note.uuid to note) }
 
-  override suspend fun getAllNotesForSync(): List<NoteEntity> = local.values.toList()
-
-  override suspend fun createNewRemoteNote(noteEntity: NoteEntity): Boolean =
-    upload(call = "create", noteEntity = noteEntity)
-
-  override suspend fun updateRemoteNote(
-    title: String,
-    content: String,
-    lastEditedAt: String,
-    noteEntity: NoteEntity,
-  ): Boolean = upload(call = "update", noteEntity = noteEntity)
-
-  private fun upload(call: String, noteEntity: NoteEntity): Boolean {
-    remoteCalls += "$call ${noteEntity.uuid}"
-    if (failUploads) return false
-    remote[noteEntity.uuid] =
-      Note(
-        uuid = noteEntity.uuid,
-        title = noteEntity.title,
-        content = noteEntity.content,
-        createdAt = noteEntity.createdAt,
-        lastEditedAt = noteEntity.lastEditedAt,
-      )
-    onUpload(noteEntity)
+  private fun remove(uuid: String): Boolean {
+    if (uuid !in notes.value) return false
+    notes.update { notes -> notes - uuid }
     return true
   }
 
-  override suspend fun deleteRemoteNote(noteEntity: NoteEntity): Boolean {
-    remoteCalls += "delete ${noteEntity.uuid}"
-    return remote.remove(noteEntity.uuid) != null
+  override fun notesPagingSource(): PagingSource<Int, NoteEntity> = error("Not used")
+
+  override fun getAllNotes(): Flow<List<NoteEntity>> = notes.map { notes ->
+    notes.values.filterNot { note -> note.markAsDeleted }
   }
 
-  override suspend fun deleteLocalNote(noteEntity: NoteEntity): Boolean =
-    local.remove(noteEntity.uuid) != null
+  override suspend fun getAllNotesForSync(): List<NoteEntity> = notes.value.values.toList()
 
-  override suspend fun insertRemoteNotesIfMissing(remoteNotes: List<Note>): Boolean {
-    remoteNotes.forEach { note ->
-      local.putIfAbsent(
-        note.uuid,
-        NoteEntity(
-          id = 0,
-          uuid = note.uuid,
-          title = note.title,
-          content = note.content,
-          createdAt = note.createdAt,
-          lastEditedAt = note.lastEditedAt,
-          synced = true,
-          markAsDeleted = false,
-        ),
-      )
-    }
+  override suspend fun getNoteByUUID(uuid: String): NoteEntity? = notes.value[uuid]
+
+  override suspend fun createNote(noteEntity: NoteEntity): NoteEntity? = error("Not used")
+
+  override suspend fun updateNote(
+    title: String,
+    content: String,
+    lastEditedAt: String,
+    uuid: String,
+    synced: Boolean,
+  ): NoteEntity? = error("Not used")
+
+  override suspend fun markAsDeleted(noteEntity: NoteEntity): Boolean = error("Not used")
+
+  override suspend fun deleteNote(noteEntity: NoteEntity): Boolean = remove(noteEntity.uuid)
+
+  override suspend fun insertRemoteNotesIfMissing(noteEntities: List<NoteEntity>): Boolean {
+    notes.update { notes -> noteEntities.associateBy { note -> note.uuid } + notes }
     return true
   }
 
   override suspend fun replaceWithRemoteNote(
-    remoteNote: Note,
+    remoteNote: NoteEntity,
     expectedLastEditedAt: String,
   ): Boolean {
-    val note = local[remoteNote.uuid] ?: return false
+    val note = notes.value[remoteNote.uuid] ?: return false
     if (note.lastEditedAt != expectedLastEditedAt || note.markAsDeleted) return false
-    local[remoteNote.uuid] =
+    put(
       note.copy(
         title = remoteNote.title,
         content = remoteNote.content,
         lastEditedAt = remoteNote.lastEditedAt,
         synced = true,
       )
+    )
     return true
   }
 
   override suspend fun markSyncedIfUnchanged(uuid: String, lastEditedAt: String): Boolean {
-    val note = local[uuid] ?: return false
+    val note = notes.value[uuid] ?: return false
     if (note.lastEditedAt != lastEditedAt) return false
-    local[uuid] = note.copy(synced = true)
+    put(note.copy(synced = true))
     return true
   }
 
   override suspend fun deleteSyncedNoteIfUnchanged(uuid: String, lastEditedAt: String): Boolean {
-    val note = local[uuid] ?: return false
+    val note = notes.value[uuid] ?: return false
     if (note.lastEditedAt != lastEditedAt || !note.synced || note.markAsDeleted) return false
-    local.remove(uuid)
-    return true
+    return remove(uuid)
   }
+
+  override suspend fun deleteAllNotes(): Boolean = error("Not used")
+}
+
+/** The server in memory. */
+private class InMemoryApiDataSource : NoteMarkApiDataSource {
+  val notes = mutableMapOf<String, Note>()
+  val calls = mutableListOf<String>()
+  var fetchFailure: Throwable? = null
+  var failUploads = false
+  var onUpload: (NoteEntity) -> Unit = {}
+
+  override suspend fun getAllNotes(page: Int, size: Int): Result<NoteResponse> =
+    fetchFailure?.let { throwable -> Result.failure(throwable) }
+      ?: Result.success(NoteResponse(notes = notes.values.toList(), total = notes.size))
+
+  override suspend fun createNote(noteEntity: NoteEntity): Result<Note> =
+    upload(call = "create", noteEntity = noteEntity)
+
+  override suspend fun updateNote(
+    title: String,
+    content: String,
+    lastEditedAt: String,
+    noteEntity: NoteEntity,
+  ): Result<Note> =
+    upload(
+      call = "update",
+      noteEntity = noteEntity.copy(title = title, content = content, lastEditedAt = lastEditedAt),
+    )
+
+  private fun upload(call: String, noteEntity: NoteEntity): Result<Note> {
+    calls += "$call ${noteEntity.uuid}"
+    if (failUploads) return Result.failure(IOException("upload failed"))
+    val note = noteEntity.toNote()
+    notes[note.uuid] = note
+    onUpload(noteEntity)
+    return Result.success(note)
+  }
+
+  override suspend fun deleteNote(noteEntity: NoteEntity): Result<Unit> {
+    calls += "delete ${noteEntity.uuid}"
+    return if (notes.remove(noteEntity.uuid) != null) Result.success(Unit)
+    else Result.failure(IOException("not found"))
+  }
+
+  override suspend fun logout(request: RefreshRequest): Result<Unit> = error("Not used")
 }
 
 private class RecordingSyncRepository : SyncRepository {

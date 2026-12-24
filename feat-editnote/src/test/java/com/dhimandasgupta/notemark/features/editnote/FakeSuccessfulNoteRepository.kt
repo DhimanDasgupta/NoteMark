@@ -58,6 +58,23 @@ class FakeSuccessfulNoteRepository : NoteMarkRepository {
 
   override suspend fun getAllNotesForSync(): List<NoteEntity> = listOf(noteEntity)
 
+  override suspend fun mergeRemoteNotes(
+    remoteNotes: Map<String, Note>,
+    localNotes: List<NoteEntity>,
+  ) = Unit
+
+  override suspend fun mergeRemoteNotes(remoteNotes: List<Note>) = Unit
+
+  override suspend fun pushDeletes(
+    localNotes: List<NoteEntity>,
+    remoteNotes: Map<String, Note>,
+  ): Boolean = true
+
+  override suspend fun pushChanges(
+    localNotes: List<NoteEntity>,
+    remoteNotes: Map<String, Note>,
+  ): Boolean = true
+
   override suspend fun insertRemoteNotesIfMissing(remoteNotes: List<Note>): Boolean = true
 
   override suspend fun replaceWithRemoteNote(

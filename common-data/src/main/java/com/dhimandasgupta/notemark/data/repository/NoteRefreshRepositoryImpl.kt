@@ -23,9 +23,10 @@ internal data object AllNotes
  * Backed by a Store5 [Store] whose fetcher reads the server list and whose source of truth is the
  * SQLDelight notes table. Store merges concurrent refreshes into one request.
  *
- * The source of truth writer merges instead of replacing (see [mergeRemoteNotes]), so unsynced
- * local edits and notes marked as deleted survive a refresh. The list itself keeps reading the
- * table through Paging; the reader here is only used to tell when the write has landed.
+ * The source of truth writer merges instead of replacing (see
+ * [NoteMarkRepository.mergeRemoteNotes]), so unsynced local edits and notes marked as deleted
+ * survive a refresh. The list itself keeps reading the table through Paging; the reader here is
+ * only used to tell when the write has landed.
  */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)

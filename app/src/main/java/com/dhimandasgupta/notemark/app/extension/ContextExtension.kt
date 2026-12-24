@@ -26,6 +26,7 @@ import kotlin.time.toJavaDuration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import timber.log.Timber
 
 private const val ONE_TIME_SYNC_WORK = "one_time_sync_work"
 private const val PERIODIC_SYNC_WORK = "delayed_sync_work"
@@ -108,22 +109,25 @@ fun Context.addCreateNewNoteShortcut() {
   if (!ShortcutManagerCompat.isRequestPinShortcutSupported(this)) return
 
   runCatching {
-    val shortcut =
-      ShortcutInfoCompat.Builder(this, SHORTCUT_ID_NEW_NOTE)
-        .setShortLabel(getString(R.string.shortcut_new_note_short))
-        .setLongLabel(getString(R.string.shortcut_new_note_long))
-        .setDisabledMessage(getString(R.string.shortcut_new_note_disabled))
-        .setIcon(IconCompat.createWithResource(this, ComposeR.drawable.ic_plus_icon))
-        .setIntent(
-          Intent(Intent.ACTION_VIEW, "notemark://notes/new".toUri()).apply {
-            setClass(this@addCreateNewNoteShortcut, MainActivity::class.java)
-          }
-        )
-        .setCategories(setOf(Intent.CATEGORY_DEFAULT))
-        .build()
+      val shortcut =
+        ShortcutInfoCompat.Builder(this, SHORTCUT_ID_NEW_NOTE)
+          .setShortLabel(getString(R.string.shortcut_new_note_short))
+          .setLongLabel(getString(R.string.shortcut_new_note_long))
+          .setDisabledMessage(getString(R.string.shortcut_new_note_disabled))
+          .setIcon(IconCompat.createWithResource(this, ComposeR.drawable.ic_plus_icon))
+          .setIntent(
+            Intent(Intent.ACTION_VIEW, "notemark://notes/new".toUri()).apply {
+              setClass(this@addCreateNewNoteShortcut, MainActivity::class.java)
+            }
+          )
+          .setCategories(setOf(Intent.CATEGORY_DEFAULT))
+          .build()
 
-    ShortcutManagerCompat.pushDynamicShortcut(this, shortcut)
-  }
+      ShortcutManagerCompat.pushDynamicShortcut(this, shortcut)
+    }
+    .also { result ->
+      Timber.d("addCreateNewNoteShortcut(): $result")
+    }
 }
 
 fun Context.removeCreateNewNoteShortcut() {
@@ -131,6 +135,9 @@ fun Context.removeCreateNewNoteShortcut() {
   if (!ShortcutManagerCompat.isRequestPinShortcutSupported(this)) return
 
   runCatching {
-    ShortcutManagerCompat.removeDynamicShortcuts(this, listOf(SHORTCUT_ID_NEW_NOTE))
-  }
+      ShortcutManagerCompat.removeDynamicShortcuts(this, listOf(SHORTCUT_ID_NEW_NOTE))
+    }
+    .also { result ->
+      Timber.d("removeCreateNewNoteShortcut(): $result")
+    }
 }

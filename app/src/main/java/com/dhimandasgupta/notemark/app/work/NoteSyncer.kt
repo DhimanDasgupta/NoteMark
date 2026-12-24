@@ -1,14 +1,10 @@
 package com.dhimandasgupta.notemark.app.work
 
 import com.dhimandasgupta.notemark.common.extensions.kotlin.getCurrentIso8601Timestamp
-import com.dhimandasgupta.notemark.common.extensions.kotlin.isIsoTimestampAfter
 import com.dhimandasgupta.notemark.data.remote.api.AuthenticationException
-import com.dhimandasgupta.notemark.data.remote.model.Note
 import com.dhimandasgupta.notemark.data.repository.NoteMarkRepository
 import com.dhimandasgupta.notemark.data.repository.SyncRepository
 import com.dhimandasgupta.notemark.data.repository.UserRepository
-import com.dhimandasgupta.notemark.data.repository.mergeRemoteNotes
-import com.dhimandasgupta.notemark.database.NoteEntity
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -72,8 +68,10 @@ class NoteSyncer(
         .associateBy { note -> note.uuid }
     val localNotes = noteMarkRepository.getAllNotesForSync()
 
-    val deletesSucceeded = pushDeletes(localNotes = localNotes, remoteNotes = remoteNotes)
-    val uploadsSucceeded = pushChanges(localNotes = localNotes, remoteNotes = remoteNotes)
+    val deletesSucceeded =
+      noteMarkRepository.pushDeletes(localNotes = localNotes, remoteNotes = remoteNotes)
+    val uploadsSucceeded =
+      noteMarkRepository.pushChanges(localNotes = localNotes, remoteNotes = remoteNotes)
     noteMarkRepository.mergeRemoteNotes(remoteNotes = remoteNotes, localNotes = localNotes)
 
     if (!deletesSucceeded || !uploadsSucceeded) return SyncOutcome.Retry
@@ -82,63 +80,5 @@ class NoteSyncer(
     syncRepository.saveLastUploadedTime(uploadedTime = syncedAt)
     syncRepository.saveLastDownloadedTime(downLoadedTime = syncedAt)
     return SyncOutcome.Success
-  }
-
-  /** Deletes notes marked as deleted, first on the server, then locally. */
-  private suspend fun pushDeletes(
-    localNotes: List<NoteEntity>,
-    remoteNotes: Map<String, Note>,
-  ): Boolean {
-    var allSucceeded = true
-    localNotes
-      .asSequence()
-      .filter { note -> note.markAsDeleted }
-      .forEach { note ->
-        // A note that never reached the server only needs removing here.
-        val deletedRemotely = note.uuid !in remoteNotes || noteMarkRepository.deleteRemoteNote(note)
-        if (deletedRemotely) {
-          noteMarkRepository.deleteLocalNote(noteEntity = note)
-        } else {
-          allSucceeded = false
-        }
-      }
-    return allSucceeded
-  }
-
-  /** Uploads local changes, unless the server has a newer edit of the same note. */
-  private suspend fun pushChanges(
-    localNotes: List<NoteEntity>,
-    remoteNotes: Map<String, Note>,
-  ): Boolean {
-    var allSucceeded = true
-    localNotes
-      .asSequence()
-      .filter { note -> !note.synced && !note.markAsDeleted }
-      .forEach { note ->
-        val remoteNote = remoteNotes[note.uuid]
-        val uploaded =
-          when {
-            remoteNote == null -> noteMarkRepository.createNewRemoteNote(noteEntity = note)
-            // The server copy is newer; pullChanges takes it.
-            isIsoTimestampAfter(first = remoteNote.lastEditedAt, second = note.lastEditedAt) ->
-              return@forEach
-            else ->
-              noteMarkRepository.updateRemoteNote(
-                title = note.title,
-                content = note.content,
-                lastEditedAt = note.lastEditedAt,
-                noteEntity = note,
-              )
-          }
-        if (uploaded) {
-          noteMarkRepository.markSyncedIfUnchanged(
-            uuid = note.uuid,
-            lastEditedAt = note.lastEditedAt,
-          )
-        } else {
-          allSucceeded = false
-        }
-      }
-    return allSucceeded
   }
 }

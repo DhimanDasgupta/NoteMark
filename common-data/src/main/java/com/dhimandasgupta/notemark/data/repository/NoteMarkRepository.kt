@@ -53,6 +53,32 @@ interface NoteMarkRepository {
 
   suspend fun deleteAllLocalNotes(): Boolean
 
+  /**
+   * Applies new, newer and deleted server notes to the local table, against the [localNotes]
+   * snapshot the caller read.
+   *
+   * Local changes are never lost: a server note only replaces a local one when its `lastEditedAt`
+   * is newer, notes marked as deleted are left for [pushDeletes], and only notes that were synced
+   * before are removed when the server no longer has them. Every write also checks that the row's
+   * `lastEditedAt` still matches the snapshot, so an edit made meanwhile is kept.
+   */
+  suspend fun mergeRemoteNotes(remoteNotes: Map<String, Note>, localNotes: List<NoteEntity>)
+
+  /** [mergeRemoteNotes] against a fresh snapshot of every local note. */
+  suspend fun mergeRemoteNotes(remoteNotes: List<Note>)
+
+  /**
+   * Deletes notes marked as deleted, first on the server, then locally. Returns whether every
+   * delete succeeded.
+   */
+  suspend fun pushDeletes(localNotes: List<NoteEntity>, remoteNotes: Map<String, Note>): Boolean
+
+  /**
+   * Uploads local changes, unless the server has a newer edit of the same note. Returns whether
+   * every upload succeeded.
+   */
+  suspend fun pushChanges(localNotes: List<NoteEntity>, remoteNotes: Map<String, Note>): Boolean
+
   /** Stores server notes that don't exist locally yet, as synced. */
   suspend fun insertRemoteNotesIfMissing(remoteNotes: List<Note>): Boolean
 
