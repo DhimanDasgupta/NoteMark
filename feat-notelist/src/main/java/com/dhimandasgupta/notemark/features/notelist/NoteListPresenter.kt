@@ -40,6 +40,7 @@ private object NoteEntityUiModelImmutableListSerializer :
 data class NoteListUiModel(
   val userName: String? = null,
   val loading: Boolean = true,
+  val refreshing: Boolean = false,
   @Serializable(with = NoteEntityUiModelImmutableListSerializer::class)
   val noteEntities: ImmutableList<NoteEntityUiModel>,
   val noteLongClickedUuid: String = "",
@@ -139,6 +140,7 @@ private fun mapToNoteListUiModel(
   NoteListUiModel(
     userName = loggedIn.user.userName,
     loading = noteListState.loading,
+    refreshing = noteListState.refreshing,
     noteEntities =
       if (noteListState is NoteListState.NoteListStateWithNotes) {
         noteListState.notes

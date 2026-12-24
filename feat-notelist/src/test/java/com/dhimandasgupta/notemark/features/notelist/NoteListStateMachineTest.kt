@@ -4,6 +4,7 @@ import com.dhimandasgupta.notemark.features.notelist.NoteListState.NoteListState
 import com.dhimandasgupta.notemark.features.notelist.NoteListState.NoteListStateWithNotes
 import com.dhimandasgupta.notemark.proto.User
 import com.freeletics.flowredux2.FlowReduxStateMachine
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -26,6 +28,7 @@ class NoteListStateMachineTest {
   private val user = User.newBuilder().setUserName("Some User name").build()
   private val userRepository = FakeUserRepository(user = user)
   private val noteMarkRepository = FakeNoteListRepository()
+  private val noteRefreshRepository = FakeNoteRefreshRepository()
 
   @Before
   fun setUp() {
@@ -165,12 +168,78 @@ class NoteListStateMachineTest {
     )
   }
 
+  @Test
+  fun `refreshes from the server once on launch`() = runTest {
+    noteMarkRepository.notes.value = listOf(noteEntity(id = 1))
+    launchStateMachine()
+
+    // Moving from no notes to notes does not count as entering again.
+    assertEquals(1, noteRefreshRepository.refreshCount)
+  }
+
+  @Test
+  fun `Refresh shows refreshing until the refresh finishes`() = runTest {
+    noteMarkRepository.notes.value = listOf(noteEntity(id = 1))
+    val stateMachine = launchStateMachine()
+    val gate = CompletableDeferred<Unit>()
+    noteRefreshRepository.gate = gate
+
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Refresh)
+
+    assertTrue(stateMachine.state.value.refreshing)
+    assertEquals(2, noteRefreshRepository.refreshCount)
+
+    gate.complete(Unit)
+    runCurrent()
+
+    assertFalse(stateMachine.state.value.refreshing)
+  }
+
+  @Test
+  fun `Refresh while refreshing does not start another one`() = runTest {
+    val stateMachine = launchStateMachine()
+    noteRefreshRepository.gate = CompletableDeferred()
+
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Refresh)
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Refresh)
+
+    assertEquals(2, noteRefreshRepository.refreshCount)
+  }
+
+  @Test
+  fun `Refresh works on an empty board and survives notes arriving`() = runTest {
+    val stateMachine = launchStateMachine()
+    val gate = CompletableDeferred<Unit>()
+    noteRefreshRepository.gate = gate
+
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Refresh)
+    noteMarkRepository.notes.value = listOf(noteEntity(id = 1))
+    runCurrent()
+
+    val refreshingState = stateMachine.state.value
+    assertTrue(refreshingState is NoteListStateWithNotes)
+    assertTrue(refreshingState.refreshing)
+
+    gate.complete(Unit)
+    runCurrent()
+
+    assertEquals(
+      NoteListStateWithNotes(
+        userName = "Some User name",
+        loading = false,
+        notes = listOf(noteEntity(id = 1)),
+      ),
+      stateMachine.state.value,
+    )
+  }
+
   private fun TestScope.launchStateMachine():
     FlowReduxStateMachine<StateFlow<NoteListState>, NoteListAction> {
     val stateMachine =
       NoteListStateMachineFactory(
           userRepository = userRepository,
           noteMarkRepository = noteMarkRepository,
+          noteRefreshRepository = noteRefreshRepository,
           pagedNotes = PagedNotes(noteMarkRepository = noteMarkRepository),
         )
         .launchIn(scope = backgroundScope)

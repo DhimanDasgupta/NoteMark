@@ -12,20 +12,10 @@ interface NoteMarkLocalDataSource {
    */
   fun notesPagingSource(): PagingSource<Int, NoteEntity>
 
-  fun getNotesFromOffSetWithLimitAsList(limit: Long = 10L, offset: Long): List<NoteEntity>
-
-  fun getNotesFromOffSetWithLimit(limit: Long = 10L, offset: Long): Flow<List<NoteEntity>>
-
   fun getAllNotes(): Flow<List<NoteEntity>>
-
-  suspend fun getAllNonSyncedNotes(): List<NoteEntity>
-
-  suspend fun getAllMarkedAsDeletedNotes(): List<NoteEntity>
 
   /** Every row, including those marked as deleted. */
   suspend fun getAllNotesForSync(): List<NoteEntity>
-
-  suspend fun getNoteById(noteId: Long): NoteEntity?
 
   suspend fun getNoteByUUID(uuid: String): NoteEntity?
 
@@ -38,10 +28,6 @@ interface NoteMarkLocalDataSource {
     uuid: String,
     synced: Boolean,
   ): NoteEntity?
-
-  suspend fun insertNote(noteEntity: NoteEntity): Boolean
-
-  suspend fun insertNotes(noteEntities: List<NoteEntity>): Boolean
 
   suspend fun markAsDeleted(noteEntity: NoteEntity): Boolean
 

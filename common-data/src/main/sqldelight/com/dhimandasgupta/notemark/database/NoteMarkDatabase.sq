@@ -23,10 +23,6 @@ CREATE INDEX idx_NoteEntity_modifiedAt ON NoteEntity(lastEditedAt);
 -- Note Queries
 --------------------------------------------------------------------------------
 
--- Get number of total notes
-getTotalNoteCount:
-SELECT count(*) FROM NoteEntity;
-
 -- Number of notes the list shows. Paired with getNotesFromOffSetWithLimit as the count query of
 -- the Paging 3 source, so it has to apply exactly the same markAsDeleted filter as that query.
 getVisibleNoteCount:
@@ -49,29 +45,10 @@ FROM NoteEntity
 WHERE markAsDeleted = 0
 ORDER BY lastEditedAt DESC;
 
--- Get all notes which have local changes to upload. Notes marked as deleted are handled by the
--- delete step of the sync instead, so they are left out here.
-getAllNonSyncedNotes:
-SELECT *
-FROM NoteEntity
-WHERE synced = 0 AND markAsDeleted = 0;
-
 -- Every row, including those marked as deleted. Snapshot the sync reconciles the server list against.
 getAllNotesForSync:
 SELECT *
 FROM NoteEntity;
-
--- Get all notes which are deleted from local by not from Remote, ordered by modification date (newest first)
-getAllDeletedNotes:
-SELECT *
-FROM NoteEntity
-WHERE markAsDeleted = 1;
-
--- Get a specific note by its internal ID
-getNoteById:
-SELECT *
-FROM NoteEntity
-WHERE id = :id;
 
 -- Get a specific note by its internal UUID
 getNoteByUUID:

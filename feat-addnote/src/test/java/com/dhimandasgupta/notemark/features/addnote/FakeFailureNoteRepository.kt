@@ -13,33 +13,12 @@ class FakeFailureNoteRepository : NoteMarkRepository {
   override fun getPagedNotes(pageSize: Int): Flow<PagingData<NoteEntity>> =
     flowOf(value = PagingData.empty())
 
-  override fun getNotesFromOffSetWithLimitAsList(
-    limit: Long,
-    offset: Long,
-  ): List<NoteEntity> = emptyList()
-
-  override fun getNotesFromOffSetWithLimit(
-    limit: Long,
-    offset: Long,
-  ): Flow<List<NoteEntity>> = flowOf(value = emptyList())
-
   override fun getAllNotes(): Flow<List<NoteEntity>> = flowOf(value = emptyList())
 
   override suspend fun getRemoteNotes(
     page: Int,
     size: Int,
   ): Result<NoteResponse> = Result.failure(Exception("Some exception"))
-
-  override suspend fun getRemoteNotesAndSaveInDB(
-    page: Int,
-    size: Int,
-  ): Result<NoteResponse> = Result.failure(Exception("Some exception"))
-
-  override suspend fun getAllNonSyncedNotes(): List<NoteEntity> = emptyList()
-
-  override suspend fun getAllMarkedAsDeletedNotes(): List<NoteEntity> = emptyList()
-
-  override suspend fun getNoteById(noteId: Long): NoteEntity? = null
 
   override suspend fun getNoteByUUID(uuid: String): NoteEntity? = null
 
@@ -60,8 +39,6 @@ class FakeFailureNoteRepository : NoteMarkRepository {
     lastEditedAt: String,
     noteEntity: NoteEntity,
   ): Boolean = false
-
-  override suspend fun insertNotes(noteEntities: List<NoteEntity>): Boolean = false
 
   override suspend fun markAsDeleted(noteEntity: NoteEntity): Boolean = false
 

@@ -39,9 +39,11 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.foundation.style.Style
 import androidx.compose.foundation.style.styleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
@@ -49,6 +51,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -136,19 +139,27 @@ internal fun NoteListPane(
       modifier.styleable(null, NoteMarkTheme.styles.noteListScreenStyle, style).fillMaxSize(),
     contentAlignment = Alignment.Center,
   ) {
-    NoteListValidPane(
-      modifier = Modifier,
-      userName = userName?.formatUserName() ?: "",
-      noteListUiModel = updateNoteListUiModel,
-      onNoteClicked = onNoteClicked,
-      loadNotes = { noteListAction(NoteListAction.LoadNextNotes) },
-      onNoteLongClicked = { id ->
-        noteDeleteId = id
-      },
-      onFabClicked = onFabClicked,
-      onSettingsClicked = onSettingsClicked,
-      onProfileClicked = onProfileClicked,
-    )
+    PullToRefreshBox(
+      isRefreshing = updateNoteListUiModel().refreshing,
+      onRefresh = { noteListAction(NoteListAction.Refresh) },
+      modifier = Modifier.fillMaxSize(),
+      // Offline the fetch can only fail; the network snackbar already says why.
+      enabled = updateNoteListUiModel().isConnected,
+    ) {
+      NoteListValidPane(
+        modifier = Modifier,
+        userName = userName?.formatUserName() ?: "",
+        noteListUiModel = updateNoteListUiModel,
+        onNoteClicked = onNoteClicked,
+        loadNotes = { noteListAction(NoteListAction.LoadNextNotes) },
+        onNoteLongClicked = { id ->
+          noteDeleteId = id
+        },
+        onFabClicked = onFabClicked,
+        onSettingsClicked = onSettingsClicked,
+        onProfileClicked = onProfileClicked,
+      )
+    }
 
     // Dialog check
     if (!noteDeleteId.isNullOrEmpty()) {
@@ -445,6 +456,10 @@ private fun NoNotes(
   onFabClicked: () -> Unit = {},
 ) {
   Box(modifier = modifier.styleable(null, style).fillMaxSize()) {
+    // The empty board does not scroll, so this layer turns a drag into the nested scroll that pull
+    // to refresh listens for.
+    Spacer(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState()))
+
     NoteListPaneToolbar(
       modifier = Modifier,
       toolbarTitle = toolbarTitle,

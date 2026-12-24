@@ -41,43 +41,12 @@ internal constructor(
       )
       .flow
 
-  override fun getNotesFromOffSetWithLimitAsList(
-    limit: Long,
-    offset: Long,
-  ): List<NoteEntity> =
-    localDataSource.getNotesFromOffSetWithLimitAsList(limit = limit, offset = offset)
-
-  override fun getNotesFromOffSetWithLimit(
-    limit: Long,
-    offset: Long,
-  ): Flow<List<NoteEntity>> =
-    localDataSource.getNotesFromOffSetWithLimit(limit = limit, offset = offset)
-
   override fun getAllNotes(): Flow<List<NoteEntity>> = localDataSource.getAllNotes()
-
-  override suspend fun getAllNonSyncedNotes(): List<NoteEntity> =
-    localDataSource.getAllNonSyncedNotes()
-
-  override suspend fun getAllMarkedAsDeletedNotes(): List<NoteEntity> =
-    localDataSource.getAllMarkedAsDeletedNotes()
 
   override suspend fun getRemoteNotes(page: Int, size: Int): Result<NoteResponse> =
     remoteDataSource.getAllNotes(page = page, size = size)
 
-  override suspend fun getRemoteNotesAndSaveInDB(page: Int, size: Int): Result<NoteResponse> {
-    val remoteNotes = remoteDataSource.getAllNotes(page = page, size = size)
-    remoteNotes.getOrNull()?.notes?.let { note ->
-      val notesToBeSavedInDB = note.map { note -> note.toNoteEntity(synced = true) }
-      return if (localDataSource.insertNotes(noteEntities = notesToBeSavedInDB)) {
-        remoteNotes
-      } else Result.failure(Exception("Failed to fetch notes from remote"))
-    }
-    return Result.failure(Exception("Failed to fetch notes from remote"))
-  }
-
   override suspend fun getAllNotesForSync(): List<NoteEntity> = localDataSource.getAllNotesForSync()
-
-  override suspend fun getNoteById(noteId: Long) = localDataSource.getNoteById(noteId = noteId)
 
   override suspend fun getNoteByUUID(uuid: String) = localDataSource.getNoteByUUID(uuid = uuid)
 
@@ -97,9 +66,6 @@ internal constructor(
       uuid = noteEntity.uuid,
       synced = noteEntity.synced,
     )
-
-  override suspend fun insertNotes(noteEntities: List<NoteEntity>) =
-    localDataSource.insertNotes(noteEntities = noteEntities)
 
   override suspend fun createNewRemoteNote(noteEntity: NoteEntity): Boolean {
     val noteCreatedRemotely = remoteDataSource.createNote(noteEntity = noteEntity)
