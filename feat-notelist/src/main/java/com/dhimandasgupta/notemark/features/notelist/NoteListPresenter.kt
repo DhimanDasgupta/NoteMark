@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -78,9 +77,10 @@ class NoteListPresenter(
   private val appActions = MutableSharedFlow<AppAction>(extraBufferCapacity = 10)
   private val actions = MutableSharedFlow<NoteListAction>(extraBufferCapacity = 10)
 
+  /** Starts with [initial] and keeps its notes on screen until the first notes are loaded. */
   @Composable
-  fun uiModel(): NoteListUiModel {
-    var noteListUiModel by remember { mutableStateOf(value = defaultNoteListUiModel) }
+  fun uiModel(initial: NoteListUiModel = NoteListUiModel.defaultOrEmpty): NoteListUiModel {
+    var noteListUiModel by remember { mutableStateOf(value = initial) }
 
     // Receives the State from the StateMachine
     LaunchedEffect(key1 = Unit) {
@@ -96,7 +96,6 @@ class NoteListPresenter(
               noteListState = noteListState,
             )
           }
-          .onStart { emit(value = NoteListUiModel.defaultOrEmpty) }
           .cancellable()
           .catch { throwable ->
             if (throwable is CancellationException) throw throwable
@@ -104,7 +103,15 @@ class NoteListPresenter(
           }
           .flowOn(context = Dispatchers.Default)
           .collectLatest { mappedNoteListUiModel ->
-            noteListUiModel = mappedNoteListUiModel
+            noteListUiModel =
+              if (mappedNoteListUiModel.loading && mappedNoteListUiModel.noteEntities.isEmpty()) {
+                mappedNoteListUiModel.copy(
+                  loading = noteListUiModel.loading,
+                  noteEntities = noteListUiModel.noteEntities,
+                )
+              } else {
+                mappedNoteListUiModel
+              }
           }
       }
 

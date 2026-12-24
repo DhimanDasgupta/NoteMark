@@ -204,6 +204,9 @@ private fun NoteListValidPane(
   onSettingsClicked: () -> Unit = {},
   onProfileClicked: () -> Unit = {},
 ) {
+  // Kept above the branches, so the position survives the list being empty for a moment.
+  val scrollState = rememberLazyStaggeredGridState()
+
   when (noteListUiModel().noteEntities.isEmpty()) {
     true ->
       NoteListWithEmptyNotes(
@@ -223,6 +226,7 @@ private fun NoteListValidPane(
         modifier = Modifier,
         userName = userName,
         loading = noteListUiModel().loading,
+        scrollState = scrollState,
         noteListState = noteListUiModel,
         loadNotes = loadNotes,
         onNoteClicked = onNoteClicked,
@@ -265,6 +269,7 @@ private fun NoteListWithNotes(
   style: Style = Style,
   userName: String,
   loading: Boolean,
+  scrollState: LazyStaggeredGridState,
   noteListState: () -> NoteListUiModel,
   loadNotes: () -> Unit,
   onNoteClicked: (String) -> Unit = {},
@@ -278,8 +283,6 @@ private fun NoteListWithNotes(
     showLoading = loading,
   )
   if (loading) return
-
-  val scrollState = rememberLazyStaggeredGridState()
 
   val currentLoadNotes by rememberUpdatedState(newValue = loadNotes)
   LaunchedEffect(key1 = scrollState) {

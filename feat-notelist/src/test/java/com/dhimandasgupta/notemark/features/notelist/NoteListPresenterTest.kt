@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -93,6 +94,22 @@ class NoteListPresenterTest {
       assertEquals(NoteListUiModel.defaultOrEmpty, awaitItem())
       cancelAndIgnoreRemainingEvents()
     }
+  }
+
+  @Test
+  fun `keeps the restored notes until the notes are loaded`() = testScope.runTest {
+    val restored = loadedUiModel.copy(noteEntities = persistentListOf(notes[0].toUiModel()))
+
+    moleculeFlow(mode = RecompositionMode.Immediate) { presenter.uiModel(initial = restored) }
+      .test {
+        assertEquals(restored, awaitItem())
+        awaitUiModel { model ->
+          assertTrue(model.noteEntities.isNotEmpty())
+          assertFalse(model.loading)
+          model == loadedUiModel
+        }
+        cancelAndIgnoreRemainingEvents()
+      }
   }
 
   @Test

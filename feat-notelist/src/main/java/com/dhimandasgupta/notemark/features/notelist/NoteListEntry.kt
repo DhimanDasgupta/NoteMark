@@ -36,8 +36,10 @@ internal fun NoteListEntry(
   val appAction by rememberUpdatedState(newValue = noteListPresenter::dispatchAppAction)
 
   LaunchedEffect(key1 = Unit) {
+    // Coming back to this screen restores the model with its notes; start from those.
+    val restoredUiModel = noteListUiModel
     launchMolecule(mode = RecompositionMode.Immediate) {
-        noteListPresenter.uiModel()
+        noteListPresenter.uiModel(initial = restoredUiModel)
       }
       .collectLatest { model ->
         noteListUiModel = model

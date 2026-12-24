@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -31,12 +32,13 @@ class PagedNotes(private val noteMarkRepository: NoteMarkRepository) {
   private val presenter = NoteSnapshotPresenter()
 
   /**
-   * Every note paged in so far, re-emitted on each load, drop and refresh. Cold: collecting it
-   * starts the pager, and the pager stops with the collector.
+   * Every note paged in so far, re-emitted as pages load. A refresh is only emitted once it has
+   * loaded as many notes as before, or all there are, so the list does not shrink under the user's
+   * scroll position. Cold: collecting it starts the pager, and the pager stops with the collector.
    */
   val snapshots: Flow<List<NoteEntity>> = channelFlow {
     launch {
-      presenter.snapshots.collect { snapshot -> send(element = snapshot) }
+      presenter.snapshots.filterNotNull().collect { snapshot -> send(element = snapshot) }
     }
     noteMarkRepository.getPagedNotes().collectLatest { pagingData ->
       presenter.collectFrom(pagingData = pagingData)
@@ -50,7 +52,8 @@ class PagedNotes(private val noteMarkRepository: NoteMarkRepository) {
 @SingleIn(AppScope::class)
 private class NoteSnapshotPresenter :
   PagingDataPresenter<NoteEntity>(mainContext = Dispatchers.Main) {
-  val snapshots = MutableStateFlow<List<NoteEntity>>(value = emptyList())
+  /** Null until the first page is loaded, which tells "not loaded yet" from "no notes". */
+  val snapshots = MutableStateFlow<List<NoteEntity>?>(value = null)
 
   /** How many notes the screen has asked for. 0 means "whatever the initial load brings". */
   private var desiredCount = 0
@@ -63,13 +66,16 @@ private class NoteSnapshotPresenter :
     // window no longer counts against the new one.
     if (event is PagingDataEvent.Refresh) requestedAtSize = -1
 
-    val items = snapshot().items
-    snapshots.value = items
+    val snapshot = snapshot()
+    val items = snapshot.items
+    val shownCount = snapshots.value?.size ?: 0
+    val catchingUp = items.size < shownCount && snapshot.placeholdersAfter > 0
+    if (!catchingUp) snapshots.value = items
 
     // Every write to the notes table invalidates the paging source, and Paging then refreshes back
     // to the initial page alone. A scrolling list would re-read its visible items and pull the rest
     // back in on its own; nothing here does, so climb back to what had already been paged in.
-    if (items.size < desiredCount) requestNextPage()
+    if (catchingUp || items.size < desiredCount) requestNextPage()
   }
 
   suspend fun loadMore() =
