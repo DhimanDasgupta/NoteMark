@@ -60,6 +60,7 @@ class NoteListPresenterTest {
         NoteListStateMachineFactory(
           userRepository = userRepository,
           noteMarkRepository = noteListRepository,
+          noteRefreshRepository = FakeNoteRefreshRepository(),
           pagedNotes = PagedNotes(noteMarkRepository = noteListRepository),
         ),
     )

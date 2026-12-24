@@ -7,6 +7,7 @@ import com.dhimandasgupta.notemark.data.remote.model.Note
 import com.dhimandasgupta.notemark.data.repository.NoteMarkRepository
 import com.dhimandasgupta.notemark.data.repository.SyncRepository
 import com.dhimandasgupta.notemark.data.repository.UserRepository
+import com.dhimandasgupta.notemark.data.repository.mergeRemoteNotes
 import com.dhimandasgupta.notemark.database.NoteEntity
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.currentCoroutineContext
@@ -73,7 +74,7 @@ class NoteSyncer(
 
     val deletesSucceeded = pushDeletes(localNotes = localNotes, remoteNotes = remoteNotes)
     val uploadsSucceeded = pushChanges(localNotes = localNotes, remoteNotes = remoteNotes)
-    pullChanges(localNotes = localNotes, remoteNotes = remoteNotes)
+    noteMarkRepository.mergeRemoteNotes(remoteNotes = remoteNotes, localNotes = localNotes)
 
     if (!deletesSucceeded || !uploadsSucceeded) return SyncOutcome.Retry
 
@@ -139,39 +140,5 @@ class NoteSyncer(
         }
       }
     return allSucceeded
-  }
-
-  /** Applies new, newer and deleted server notes to the local table. */
-  private suspend fun pullChanges(
-    localNotes: List<NoteEntity>,
-    remoteNotes: Map<String, Note>,
-  ) {
-    val localNotesByUuid = localNotes.associateBy { note -> note.uuid }
-
-    noteMarkRepository.insertRemoteNotesIfMissing(
-      remoteNotes = remoteNotes.values.filter { note -> note.uuid !in localNotesByUuid }
-    )
-
-    remoteNotes.values.forEach { remoteNote ->
-      val localNote = localNotesByUuid[remoteNote.uuid] ?: return@forEach
-      if (localNote.markAsDeleted) return@forEach
-      if (isIsoTimestampAfter(first = remoteNote.lastEditedAt, second = localNote.lastEditedAt)) {
-        noteMarkRepository.replaceWithRemoteNote(
-          remoteNote = remoteNote,
-          expectedLastEditedAt = localNote.lastEditedAt,
-        )
-      }
-    }
-
-    // A note that was synced before but is gone from the server was deleted on another device.
-    localNotes
-      .asSequence()
-      .filter { note -> note.synced && !note.markAsDeleted && note.uuid !in remoteNotes }
-      .forEach { note ->
-        noteMarkRepository.deleteSyncedNoteIfUnchanged(
-          uuid = note.uuid,
-          lastEditedAt = note.lastEditedAt,
-        )
-      }
   }
 }

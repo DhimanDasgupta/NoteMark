@@ -55,6 +55,7 @@ dependencies {
   implementation(libs.ktor.client.contentNegotiation)
   implementation(libs.ktor.serialization.kotlinx.json)
   implementation(libs.ktor.client.logging)
+  implementation(libs.store5)
 
   // junit and kotlin("test") come from the library convention plugin.
   testImplementation(libs.kotlinx.coroutines.test)

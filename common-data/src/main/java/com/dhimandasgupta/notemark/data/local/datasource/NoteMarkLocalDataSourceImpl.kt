@@ -40,42 +40,12 @@ internal constructor(
         )
     )
 
-  override fun getNotesFromOffSetWithLimitAsList(
-    limit: Long,
-    offset: Long,
-  ): List<NoteEntity> =
-    queries.getNotesFromOffSetWithLimit(limit = limit, offset = offset).executeAsList()
-
-  override fun getNotesFromOffSetWithLimit(
-    limit: Long,
-    offset: Long,
-  ): Flow<List<NoteEntity>> =
-    queries
-      .getNotesFromOffSetWithLimit(limit = limit, offset = offset)
-      .asFlow()
-      .mapToList(context = applicationDispatcher)
-
   override fun getAllNotes(): Flow<List<NoteEntity>> =
     queries.getAllNotes().asFlow().mapToList(context = applicationDispatcher)
-
-  override suspend fun getAllNonSyncedNotes(): List<NoteEntity> =
-    withContext(context = applicationDispatcher) {
-      return@withContext queries.getAllNonSyncedNotes().executeAsList()
-    }
-
-  override suspend fun getAllMarkedAsDeletedNotes(): List<NoteEntity> =
-    withContext(context = applicationDispatcher) {
-      return@withContext queries.getAllDeletedNotes().executeAsList()
-    }
 
   override suspend fun getAllNotesForSync(): List<NoteEntity> =
     withContext(context = applicationDispatcher) {
       return@withContext queries.getAllNotesForSync().executeAsList()
-    }
-
-  override suspend fun getNoteById(noteId: Long): NoteEntity? =
-    withContext(context = applicationDispatcher) {
-      return@withContext queries.getNoteById(noteId).executeAsOneOrNull()
     }
 
   override suspend fun getNoteByUUID(uuid: String): NoteEntity? =
@@ -118,40 +88,6 @@ internal constructor(
 
         queries.getNoteByUUID(noteEntity.uuid).executeAsOne()
       }
-    }
-
-  override suspend fun insertNote(noteEntity: NoteEntity): Boolean =
-    withContext(context = applicationDispatcher + NonCancellable) {
-      val result = queries.transactionWithResult {
-        queries.insertNote(
-          title = noteEntity.title,
-          content = noteEntity.content,
-          createdAt = noteEntity.createdAt,
-          lastEditedAt = noteEntity.lastEditedAt,
-          uuid = noteEntity.uuid,
-          synced = noteEntity.synced,
-        )
-        return@transactionWithResult true
-      }
-      return@withContext result
-    }
-
-  override suspend fun insertNotes(noteEntities: List<NoteEntity>) =
-    withContext(context = applicationDispatcher + NonCancellable) {
-      val result = queries.transactionWithResult {
-        noteEntities.forEach { noteEntity ->
-          queries.insertNote(
-            title = noteEntity.title,
-            content = noteEntity.content,
-            createdAt = noteEntity.createdAt,
-            lastEditedAt = noteEntity.lastEditedAt,
-            uuid = noteEntity.uuid,
-            synced = noteEntity.synced,
-          )
-        }
-        return@transactionWithResult true
-      }
-      return@withContext result
     }
 
   override suspend fun markAsDeleted(noteEntity: NoteEntity): Boolean =

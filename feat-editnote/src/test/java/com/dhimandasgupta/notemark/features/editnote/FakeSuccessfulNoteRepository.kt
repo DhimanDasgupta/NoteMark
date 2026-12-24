@@ -7,23 +7,12 @@ import com.dhimandasgupta.notemark.data.remote.model.RefreshRequest
 import com.dhimandasgupta.notemark.data.remote.model.extension.toNote
 import com.dhimandasgupta.notemark.data.repository.NoteMarkRepository
 import com.dhimandasgupta.notemark.database.NoteEntity
-import kotlin.Long
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
 class FakeSuccessfulNoteRepository : NoteMarkRepository {
   override fun getPagedNotes(pageSize: Int): Flow<PagingData<NoteEntity>> =
     flowOf(value = PagingData.from(data = listOf(noteEntity)))
-
-  override fun getNotesFromOffSetWithLimitAsList(
-    limit: Long,
-    offset: Long,
-  ): List<NoteEntity> = listOf(noteEntity)
-
-  override fun getNotesFromOffSetWithLimit(
-    limit: Long,
-    offset: Long,
-  ): Flow<List<NoteEntity>> = flowOf(value = listOf(noteEntity))
 
   override fun getAllNotes(): Flow<List<NoteEntity>> = flowOf(value = listOf(noteEntity))
 
@@ -38,24 +27,6 @@ class FakeSuccessfulNoteRepository : NoteMarkRepository {
           total = 1,
         )
     )
-
-  override suspend fun getRemoteNotesAndSaveInDB(
-    page: Int,
-    size: Int,
-  ): Result<NoteResponse> =
-    Result.success(
-      value =
-        NoteResponse(
-          notes = listOf(noteEntity.toNote()),
-          total = 1,
-        )
-    )
-
-  override suspend fun getAllNonSyncedNotes(): List<NoteEntity> = listOf(noteEntity)
-
-  override suspend fun getAllMarkedAsDeletedNotes(): List<NoteEntity> = listOf(noteEntity)
-
-  override suspend fun getNoteById(noteId: Long): NoteEntity = noteEntity
 
   override suspend fun getNoteByUUID(uuid: String): NoteEntity = noteEntity
 
@@ -76,8 +47,6 @@ class FakeSuccessfulNoteRepository : NoteMarkRepository {
     lastEditedAt: String,
     noteEntity: NoteEntity,
   ): Boolean = true
-
-  override suspend fun insertNotes(noteEntities: List<NoteEntity>): Boolean = true
 
   override suspend fun markAsDeleted(noteEntity: NoteEntity): Boolean = true
 

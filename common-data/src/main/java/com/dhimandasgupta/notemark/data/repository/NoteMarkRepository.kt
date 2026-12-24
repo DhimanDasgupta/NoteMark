@@ -18,24 +18,12 @@ interface NoteMarkRepository {
    */
   fun getPagedNotes(pageSize: Int = NOTES_PAGE_SIZE): Flow<PagingData<NoteEntity>>
 
-  fun getNotesFromOffSetWithLimitAsList(limit: Long = 10L, offset: Long): List<NoteEntity>
-
-  fun getNotesFromOffSetWithLimit(limit: Long = 10L, offset: Long): Flow<List<NoteEntity>>
-
   fun getAllNotes(): Flow<List<NoteEntity>>
 
   suspend fun getRemoteNotes(page: Int = -1, size: Int = 20): Result<NoteResponse>
 
-  suspend fun getRemoteNotesAndSaveInDB(page: Int = -1, size: Int = 20): Result<NoteResponse>
-
-  suspend fun getAllNonSyncedNotes(): List<NoteEntity>
-
-  suspend fun getAllMarkedAsDeletedNotes(): List<NoteEntity>
-
   /** Every local note, including those marked as deleted. */
   suspend fun getAllNotesForSync(): List<NoteEntity>
-
-  suspend fun getNoteById(noteId: Long): NoteEntity?
 
   suspend fun getNoteByUUID(uuid: String): NoteEntity?
 
@@ -56,8 +44,6 @@ interface NoteMarkRepository {
     lastEditedAt: String,
     noteEntity: NoteEntity,
   ): Boolean
-
-  suspend fun insertNotes(noteEntities: List<NoteEntity>): Boolean
 
   suspend fun markAsDeleted(noteEntity: NoteEntity): Boolean
 
