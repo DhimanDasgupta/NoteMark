@@ -2,6 +2,7 @@ package com.dhimandasgupta.notemark.features.notelist
 
 import com.dhimandasgupta.notemark.features.notelist.NoteListState.NoteListStateWithNoNotes
 import com.dhimandasgupta.notemark.features.notelist.NoteListState.NoteListStateWithNotes
+import com.dhimandasgupta.notemark.features.notelist.NoteListState.NoteListStateWithSearch
 import com.dhimandasgupta.notemark.proto.User
 import com.freeletics.flowredux2.FlowReduxStateMachine
 import kotlinx.coroutines.CompletableDeferred
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -231,6 +233,103 @@ class NoteListStateMachineTest {
       ),
       stateMachine.state.value,
     )
+  }
+
+  @Test
+  fun `Search moves to the search state with the matching notes`() = runTest {
+    val notes = listOf(noteEntity(id = 1), noteEntity(id = 2))
+    noteMarkRepository.notes.value = notes
+    val stateMachine = launchStateMachine()
+
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Search(query = " title 2 "))
+
+    assertEquals(
+      NoteListStateWithSearch(
+        userName = "Some User name",
+        loading = false,
+        notes = notes,
+        query = "title 2",
+        results = NoteSearchResults(query = "title 2", notes = notes.drop(1)),
+      ),
+      stateMachine.state.value,
+    )
+  }
+
+  @Test
+  fun `a blank Search does not leave the list`() = runTest {
+    noteMarkRepository.notes.value = listOf(noteEntity(id = 1))
+    val stateMachine = launchStateMachine()
+
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Search(query = "  "))
+
+    assertTrue(stateMachine.state.value is NoteListStateWithNotes)
+    assertTrue(noteMarkRepository.searches.isEmpty())
+  }
+
+  @Test
+  fun `a blank Search goes back to the current notes`() = runTest {
+    noteMarkRepository.notes.value = listOf(noteEntity(id = 1), noteEntity(id = 2))
+    val stateMachine = launchStateMachine()
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Search(query = "title"))
+    dispatchAndRun(
+      stateMachine = stateMachine,
+      action = NoteListAction.NoteDelete(uuid = "uuid-1"),
+    )
+    assertEquals(
+      listOf(noteEntity(id = 2)),
+      (stateMachine.state.value as NoteListStateWithSearch).results?.notes,
+    )
+
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Search(query = ""))
+
+    assertEquals(
+      NoteListStateWithNotes(
+        userName = "Some User name",
+        loading = false,
+        notes = listOf(noteEntity(id = 2)),
+      ),
+      stateMachine.state.value,
+    )
+  }
+
+  @Test
+  fun `searching an empty board finds nothing and returns to it`() = runTest {
+    val stateMachine = launchStateMachine()
+
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Search(query = "a"))
+    assertEquals(
+      NoteSearchResults(query = "a", notes = emptyList()),
+      (stateMachine.state.value as NoteListStateWithSearch).results,
+    )
+
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Search(query = ""))
+    assertEquals(
+      NoteListStateWithNoNotes(userName = "Some User name", loading = false),
+      stateMachine.state.value,
+    )
+  }
+
+  @Test
+  fun `later queries wait for a pause in typing and keep the previous results`() = runTest {
+    noteMarkRepository.notes.value = listOf(noteEntity(id = 1), noteEntity(id = 2))
+    val stateMachine = launchStateMachine()
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Search(query = "t"))
+
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Search(query = "title"))
+    advanceTimeBy(delayTime = SearchDebounce / 2)
+    dispatchAndRun(stateMachine = stateMachine, action = NoteListAction.Search(query = "title 2"))
+    advanceTimeBy(delayTime = SearchDebounce / 2)
+    runCurrent()
+    assertEquals("t", (stateMachine.state.value as NoteListStateWithSearch).results?.query)
+
+    advanceTimeBy(delayTime = SearchDebounce)
+    runCurrent()
+
+    assertEquals(
+      NoteSearchResults(query = "title 2", notes = listOf(noteEntity(id = 2))),
+      (stateMachine.state.value as NoteListStateWithSearch).results,
+    )
+    assertEquals(listOf("t", "title 2"), noteMarkRepository.searches)
   }
 
   private fun TestScope.launchStateMachine():

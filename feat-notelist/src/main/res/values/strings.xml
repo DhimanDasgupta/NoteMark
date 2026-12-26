@@ -1,4 +1,8 @@
 <resources>
     <string name="network_available">Back online</string>
     <string name="network_unavailable">You\'re offline. Changes will sync later</string>
+    <string name="search_notes">Search notes</string>
+    <string name="close_search">Close search</string>
+    <string name="clear_search">Clear search</string>
+    <string name="no_notes_found">No notes found</string>
 </resources>

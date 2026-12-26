@@ -45,6 +45,15 @@ FROM NoteEntity
 WHERE markAsDeleted = 0
 ORDER BY lastEditedAt DESC, id DESC;
 
+-- Notes whose title or content matches :pattern, in the same order as the list. LIKE ignores case for
+-- ASCII letters only. The caller escapes %, _ and \ in what the user typed with a backslash.
+searchNotes:
+SELECT *
+FROM NoteEntity
+WHERE markAsDeleted = 0
+  AND (title LIKE :pattern ESCAPE '\' OR content LIKE :pattern ESCAPE '\')
+ORDER BY lastEditedAt DESC, id DESC;
+
 -- Every row, including those marked as deleted. Snapshot the sync reconciles the server list against.
 getAllNotesForSync:
 SELECT *

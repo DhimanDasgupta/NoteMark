@@ -14,6 +14,7 @@ import com.dhimandasgupta.notemark.common.state.AppAction
 import com.dhimandasgupta.notemark.common.state.impl.AppEvent
 import com.dhimandasgupta.notemark.common.state.impl.AppStateStore
 import com.dhimandasgupta.notemark.common.state.impl.LoggedIn
+import com.dhimandasgupta.notemark.database.NoteEntity
 import dev.zacsweers.metro.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -47,11 +48,21 @@ data class NoteListUiModel(
   val isConnected: Boolean = false,
   // Events are only meaningful to the running state machine, so they are not saved with the model
   @Transient val appEvent: AppEvent? = null,
+  // Saved, so coming back to an open search continues it
+  val searchQuery: String = "",
+  // Null until the current search has results. Searched again rather than saved, as it can be large
+  @Transient val searchResults: NoteSearchResultsUiModel? = null,
 ) {
   companion object {
     val defaultOrEmpty = defaultNoteListUiModel
   }
 }
+
+@Immutable
+data class NoteSearchResultsUiModel(
+  val query: String,
+  val notes: ImmutableList<NoteEntityUiModel>,
+)
 
 @Serializable
 @Immutable
@@ -77,7 +88,10 @@ class NoteListPresenter(
   private val appActions = MutableSharedFlow<AppAction>(extraBufferCapacity = 10)
   private val actions = MutableSharedFlow<NoteListAction>(extraBufferCapacity = 10)
 
-  /** Starts with [initial] and keeps its notes on screen until the first notes are loaded. */
+  /**
+   * Starts with [initial], keeps its notes on screen until the first notes are loaded and continues
+   * its search.
+   */
   @Composable
   fun uiModel(initial: NoteListUiModel = NoteListUiModel.defaultOrEmpty): NoteListUiModel {
     var noteListUiModel by remember { mutableStateOf(value = initial) }
@@ -116,6 +130,12 @@ class NoteListPresenter(
       }
 
       launch {
+        if (initial.searchQuery.isNotEmpty()) {
+          noteListStateMachine.dispatch(NoteListAction.Search(query = initial.searchQuery))
+        }
+      }
+
+      launch {
         appActions.collect { appAction ->
           appStateStore.dispatch(action = appAction)
         }
@@ -149,23 +169,10 @@ private fun mapToNoteListUiModel(
     loading = noteListState.loading,
     refreshing = noteListState.refreshing,
     noteEntities =
-      if (noteListState is NoteListState.NoteListStateWithNotes) {
-        noteListState.notes
-          .map { note ->
-            NoteEntityUiModel(
-              id = note.id,
-              title = note.title,
-              content = note.content,
-              createdAt = note.createdAt,
-              lastEditedAt = note.lastEditedAt,
-              uuid = note.uuid,
-              synced = note.synced,
-              markAsDeleted = note.markAsDeleted,
-            )
-          }
-          .toPersistentList()
-      } else {
-        persistentListOf()
+      when (noteListState) {
+        is NoteListState.NoteListStateWithNoNotes -> persistentListOf()
+        is NoteListState.NoteListStateWithNotes -> noteListState.notes.toNoteEntityUiModels()
+        is NoteListState.NoteListStateWithSearch -> noteListState.notes.toNoteEntityUiModels()
       },
     // A logout goes first, so it is not held back by network snackbars that are still pending
     appEvent =
@@ -181,4 +188,36 @@ private fun mapToNoteListUiModel(
       },
     showSyncProgress = loggedIn.sync?.syncing ?: false,
     isConnected = loggedIn.connectionState == ConnectionState.Available,
+    searchQuery =
+      if (noteListState is NoteListState.NoteListStateWithSearch) {
+        noteListState.query
+      } else {
+        ""
+      },
+    searchResults =
+      if (noteListState is NoteListState.NoteListStateWithSearch) {
+        noteListState.results?.let { results ->
+          NoteSearchResultsUiModel(
+            query = results.query,
+            notes = results.notes.toNoteEntityUiModels(),
+          )
+        }
+      } else {
+        null
+      },
   )
+
+private fun List<NoteEntity>.toNoteEntityUiModels(): ImmutableList<NoteEntityUiModel> =
+  map { note ->
+      NoteEntityUiModel(
+        id = note.id,
+        title = note.title,
+        content = note.content,
+        createdAt = note.createdAt,
+        lastEditedAt = note.lastEditedAt,
+        uuid = note.uuid,
+        synced = note.synced,
+        markAsDeleted = note.markAsDeleted,
+      )
+    }
+    .toPersistentList()

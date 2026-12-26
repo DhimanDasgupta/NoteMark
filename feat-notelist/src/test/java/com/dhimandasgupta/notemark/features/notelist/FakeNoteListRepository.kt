@@ -17,9 +17,19 @@ class FakeNoteListRepository(notes: List<NoteEntity> = emptyList()) :
   NoteMarkRepository by mock<NoteMarkRepository>() {
   val notes = MutableStateFlow(value = notes)
   val markedAsDeleted = mutableListOf<NoteEntity>()
+  val searches = mutableListOf<String>()
 
   override fun getPagedNotes(pageSize: Int): Flow<PagingData<NoteEntity>> = notes.map { current ->
     PagingData.from(data = current.filterNot { it.markAsDeleted })
+  }
+
+  override fun searchNotes(query: String): Flow<List<NoteEntity>> {
+    searches += query
+    return notes.map { current ->
+      current.filter { note ->
+        !note.markAsDeleted && note.title.contains(query, ignoreCase = true)
+      }
+    }
   }
 
   override suspend fun getNoteByUUID(uuid: String): NoteEntity? =

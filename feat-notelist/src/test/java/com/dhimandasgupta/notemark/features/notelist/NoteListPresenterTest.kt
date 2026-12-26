@@ -188,6 +188,61 @@ class NoteListPresenterTest {
     }
   }
 
+  @Test
+  fun `search adds the matching notes and keeps the list`() = testScope.runTest {
+    uiModels.test {
+      awaitUiModel { model -> model == loadedUiModel }
+
+      presenter.dispatchAction(action = NoteListAction.Search(query = "title 2"))
+
+      awaitUiModel { model ->
+        model ==
+          loadedUiModel.copy(
+            searchQuery = "title 2",
+            searchResults =
+              NoteSearchResultsUiModel(
+                query = "title 2",
+                notes = persistentListOf(notes[1].toUiModel()),
+              ),
+          )
+      }
+
+      presenter.dispatchAction(action = NoteListAction.Search(query = ""))
+
+      awaitUiModel { model -> model == loadedUiModel }
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun `continues the search it is restored with`() = testScope.runTest {
+    val restored = loadedUiModel.copy(searchQuery = "title 2")
+
+    moleculeFlow(mode = RecompositionMode.Immediate) { presenter.uiModel(initial = restored) }
+      .test {
+        awaitUiModel { model ->
+          model.searchResults?.notes == persistentListOf(notes[1].toUiModel())
+        }
+        cancelAndIgnoreRemainingEvents()
+      }
+  }
+
+  @Test
+  fun `deleting a search result removes it from the results`() = testScope.runTest {
+    uiModels.test {
+      awaitUiModel { model -> model == loadedUiModel }
+      presenter.dispatchAction(action = NoteListAction.Search(query = "title"))
+      awaitUiModel { model -> model.searchResults?.notes?.size == 2 }
+
+      presenter.dispatchAction(action = NoteListAction.NoteDelete(uuid = "uuid-1"))
+
+      awaitUiModel { model ->
+        model.searchResults?.notes == persistentListOf(notes[1].toUiModel())
+      }
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
   /**
    * The presenter combines both state machines on [Dispatchers.Default], so intermediate ui models
    * can be skipped or repeated. Waits for the first one matching [predicate].

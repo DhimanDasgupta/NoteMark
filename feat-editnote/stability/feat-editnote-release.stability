@@ -26,18 +26,19 @@ private fun com.dhimandasgupta.notemark.features.editnote.EditNoteBody(modifier:
     - editNoteAction: STABLE (function type)
 
 @Composable
-internal fun com.dhimandasgupta.notemark.features.editnote.EditNoteEntry(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, editNotePresenter: com.dhimandasgupta.notemark.features.editnote.EditNotePresenter, onNoteShown: kotlin.Function1<kotlin.String, kotlin.Unit>, navigateUp: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+internal fun com.dhimandasgupta.notemark.features.editnote.EditNoteEntry(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, editNotePresenter: com.dhimandasgupta.notemark.features.editnote.EditNotePresenter, swipeEnabled: kotlin.Boolean, onNoteShown: kotlin.Function1<kotlin.String, kotlin.Unit>, navigateUp: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - modifier: STABLE (marked @Stable or @Immutable)
     - style: STABLE (stability configuration file type)
     - editNotePresenter: STABLE (marked @Stable or @Immutable)
+    - swipeEnabled: STABLE (primitive type)
     - onNoteShown: STABLE (function type)
     - navigateUp: STABLE (function type)
 
 @Composable
-internal fun com.dhimandasgupta.notemark.features.editnote.EditNotePane(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, editNoteUiModel: kotlin.Function0<com.dhimandasgupta.notemark.features.editnote.EditNoteUiModel>, notePages: kotlinx.collections.immutable.ImmutableList<com.dhimandasgupta.notemark.features.editnote.NoteEntityUi>, editNoteAction: kotlin.Function1<com.dhimandasgupta.notemark.features.editnote.EditNoteAction, kotlin.Unit>, onNoteShown: kotlin.Function1<kotlin.String, kotlin.Unit>, onCloseClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+internal fun com.dhimandasgupta.notemark.features.editnote.EditNotePane(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, editNoteUiModel: kotlin.Function0<com.dhimandasgupta.notemark.features.editnote.EditNoteUiModel>, notePages: kotlinx.collections.immutable.ImmutableList<com.dhimandasgupta.notemark.features.editnote.NoteEntityUi>, swipeEnabled: kotlin.Boolean, editNoteAction: kotlin.Function1<com.dhimandasgupta.notemark.features.editnote.EditNoteAction, kotlin.Unit>, onNoteShown: kotlin.Function1<kotlin.String, kotlin.Unit>, onCloseClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -45,6 +46,7 @@ internal fun com.dhimandasgupta.notemark.features.editnote.EditNotePane(modifier
     - style: STABLE (stability configuration file type)
     - editNoteUiModel: STABLE (function type)
     - notePages: STABLE (known stable type)
+    - swipeEnabled: STABLE (primitive type)
     - editNoteAction: STABLE (function type)
     - onNoteShown: STABLE (function type)
     - onCloseClicked: STABLE (function type)
@@ -92,13 +94,14 @@ private fun com.dhimandasgupta.notemark.features.editnote.NotePage(contentWidthF
     - onCloseClicked: STABLE (function type)
 
 @Composable
-internal fun com.dhimandasgupta.notemark.features.editnote.NotePager(modifier: androidx.compose.ui.Modifier, contentWidthFraction: kotlin.Float, notePages: kotlinx.collections.immutable.ImmutableList<com.dhimandasgupta.notemark.features.editnote.NoteEntityUi>, openedNote: kotlin.Function0<com.dhimandasgupta.notemark.features.editnote.EditNoteUiModel>, openedScroll: kotlin.Int, onNoteShown: kotlin.Function1<@[ParameterName(name = \, onOpen: kotlin.Function3<@[ParameterName(name = \, onCloseClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+internal fun com.dhimandasgupta.notemark.features.editnote.NotePager(modifier: androidx.compose.ui.Modifier, contentWidthFraction: kotlin.Float, notePages: kotlinx.collections.immutable.ImmutableList<com.dhimandasgupta.notemark.features.editnote.NoteEntityUi>, swipeEnabled: kotlin.Boolean, openedNote: kotlin.Function0<com.dhimandasgupta.notemark.features.editnote.EditNoteUiModel>, openedScroll: kotlin.Int, onNoteShown: kotlin.Function1<@[ParameterName(name = \, onOpen: kotlin.Function3<@[ParameterName(name = \, onCloseClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - modifier: STABLE (marked @Stable or @Immutable)
     - contentWidthFraction: STABLE (primitive type)
     - notePages: STABLE (known stable type)
+    - swipeEnabled: STABLE (primitive type)
     - openedNote: STABLE (function type)
     - openedScroll: STABLE (primitive type)
     - onNoteShown: STABLE (function type)

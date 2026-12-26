@@ -15,15 +15,23 @@ fun NavBackStack<NavKey>.clearNoteEditNavKeys(): Boolean = removeAll { navKey ->
   navKey is NoteEditNavKey
 }
 
-/** Opens the note [uuid], replacing the open one. The screen is kept if it already shows [uuid]. */
-fun NavBackStack<NavKey>.openNoteEdit(uuid: String) {
+/**
+ * Opens the note [uuid], replacing the open one. The screen is kept if it already shows [uuid].
+ * Without [swipeEnabled] the user can't swipe from it to other notes.
+ */
+fun NavBackStack<NavKey>.openNoteEdit(uuid: String, swipeEnabled: Boolean = true) {
   val current = filterIsInstance<NoteEditNavKey>().lastOrNull()
   clearNoteEditNavKeys()
   add(
     when {
-      current == null -> NoteEditNavKey(noteId = uuid)
-      current.shownNoteId == uuid -> current
-      else -> NoteEditNavKey(noteId = uuid, openId = current.openId + 1)
+      current == null -> NoteEditNavKey(noteId = uuid, swipeEnabled = swipeEnabled)
+      current.shownNoteId == uuid -> current.copy(swipeEnabled = swipeEnabled)
+      else ->
+        NoteEditNavKey(
+          noteId = uuid,
+          openId = current.openId + 1,
+          swipeEnabled = swipeEnabled,
+        )
     }
   )
 }

@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.cancellable
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
@@ -110,9 +110,7 @@ class EditNotePresenter(
               editNoteState.title.isNotEmpty() &&
               editNoteState.content.isNotEmpty()
           }
-          .mapLatest { editNoteState ->
-            editNoteUiModel = editNoteUiModel.mapToEditNoteUiModel(editNoteState)
-          }
+          .mapLatest { editNoteState -> editNoteState.toEditNoteUiModel() }
           .cancellable()
           .distinctUntilChanged()
           .catch { throwable ->
@@ -120,7 +118,10 @@ class EditNotePresenter(
             // else can can be something like page level error etc.
           }
           .flowOn(context = Dispatchers.Default)
-          .collect()
+          // Not in flowOn's context: writing Compose state there can deadlock with a recomposition
+          .collectLatest { mappedEditNoteUiModel ->
+            editNoteUiModel = mappedEditNoteUiModel
+          }
       }
 
       // Send the Events to the State Machine through Actions
@@ -139,14 +140,14 @@ class EditNotePresenter(
   }
 }
 
-private fun EditNoteUiModel.mapToEditNoteUiModel(editNoteState: EditNoteState) =
-  copy(
-    title = editNoteState.title,
-    content = editNoteState.content,
-    noteEntity = editNoteState.noteEntity?.toNoteEntityUi(),
-    saved = editNoteState.saved,
-    editEnable = editNoteState.mode == Mode.EditMode,
-    isReaderMode = editNoteState.mode == Mode.ReaderMode,
+private fun EditNoteState.toEditNoteUiModel() =
+  EditNoteUiModel(
+    title = title,
+    content = content,
+    noteEntity = noteEntity?.toNoteEntityUi(),
+    saved = saved,
+    editEnable = mode == Mode.EditMode,
+    isReaderMode = mode == Mode.ReaderMode,
   )
 
 private fun NoteEntity.toNoteEntityUi() =

@@ -43,6 +43,12 @@ internal constructor(
   override fun getAllNotes(): Flow<List<NoteEntity>> =
     queries.getAllNotes().asFlow().mapToList(context = applicationDispatcher)
 
+  override fun searchNotes(query: String): Flow<List<NoteEntity>> =
+    queries
+      .searchNotes(pattern = query.trim().toContainsPattern())
+      .asFlow()
+      .mapToList(context = applicationDispatcher)
+
   override suspend fun getAllNotesForSync(): List<NoteEntity> =
     withContext(context = applicationDispatcher) {
       return@withContext queries.getAllNotesForSync().executeAsList()
@@ -160,6 +166,13 @@ internal constructor(
       return@withContext result == 1L
     }
 }
+
+/** A `LIKE` pattern matching text that contains this string, with its wildcards taken literally. */
+private fun String.toContainsPattern(): String =
+  replace(oldValue = "\\", newValue = "\\\\")
+    .replace(oldValue = "%", newValue = "\\%")
+    .replace(oldValue = "_", newValue = "\\_")
+    .let { escaped -> "%$escaped%" }
 
 /**
  * Restarts the loaded window at the top of the table after an invalidation, instead of around the

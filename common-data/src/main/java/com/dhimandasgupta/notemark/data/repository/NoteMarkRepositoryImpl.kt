@@ -43,6 +43,9 @@ class NoteMarkRepositoryImpl(
 
   override fun getAllNotes(): Flow<List<NoteEntity>> = localDataSource.getAllNotes()
 
+  override fun searchNotes(query: String): Flow<List<NoteEntity>> =
+    localDataSource.searchNotes(query = query)
+
   override suspend fun getRemoteNotes(page: Int, size: Int): Result<NoteResponse> =
     remoteDataSource.getAllNotes(page = page, size = size)
 

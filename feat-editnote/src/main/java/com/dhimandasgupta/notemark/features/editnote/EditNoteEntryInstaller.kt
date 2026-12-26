@@ -31,6 +31,7 @@ class EditNoteEntryInstaller(private val editNotePresenterFactory: EditNotePrese
 
       EditNoteEntry(
         editNotePresenter = presenter,
+        swipeEnabled = noteEditNavKey.swipeEnabled,
         onNoteShown = { uuid -> backStack.noteEditShows(navKey = noteEditNavKey, uuid = uuid) },
         navigateUp = { backStack.clearNoteEditNavKeys() },
       )

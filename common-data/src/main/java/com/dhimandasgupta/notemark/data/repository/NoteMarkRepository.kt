@@ -20,6 +20,12 @@ interface NoteMarkRepository {
 
   fun getAllNotes(): Flow<List<NoteEntity>>
 
+  /**
+   * Notes whose title or content contains [query], newest edit first. Surrounding whitespace is
+   * ignored, and the stream re-emits whenever a write touches the notes table.
+   */
+  fun searchNotes(query: String): Flow<List<NoteEntity>>
+
   suspend fun getRemoteNotes(page: Int = -1, size: Int = 20): Result<NoteResponse>
 
   /** Every local note, including those marked as deleted. */

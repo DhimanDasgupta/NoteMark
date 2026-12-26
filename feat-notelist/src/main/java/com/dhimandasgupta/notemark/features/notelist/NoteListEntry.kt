@@ -23,7 +23,7 @@ internal fun NoteListEntry(
   noteListPresenter: NoteListPresenter,
   navigateToLauncherIfLoggedOut: () -> Unit,
   navigateToAdd: () -> Unit,
-  navigateToEdit: (String) -> Unit,
+  navigateToEdit: (uuid: String, isSearching: Boolean) -> Unit,
   navigateToSettings: () -> Unit,
 ) {
   val activity = LocalActivity.current ?: return
@@ -53,7 +53,7 @@ internal fun NoteListEntry(
     noteListUiModel = { noteListUiModel },
     noteListAction = { action -> noteListAction(action) },
     appAction = { action -> appAction(action) },
-    onNoteClicked = { uuid -> navigateToEdit(uuid) },
+    onNoteClicked = { uuid, isSearching -> navigateToEdit(uuid, isSearching) },
     navigateToLauncherIfLoggedOut = { navigateToLauncherIfLoggedOut() },
     onFabClicked = { navigateToAdd() },
     onSettingsClicked = { navigateToSettings() },

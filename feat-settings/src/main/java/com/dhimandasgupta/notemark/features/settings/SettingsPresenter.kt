@@ -25,7 +25,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.cancellable
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
@@ -80,16 +80,17 @@ class SettingsPresenter(private val appStateStore: AppStateStore) {
           .filter { appState ->
             (appState is LoggedIn && appState.sync != null) || appState is NotLoggedIn
           }
-          .mapLatest { appState ->
-            settingsUiModel = settingsUiModel.mapToSettingsUiModel(appState = appState)
-          }
+          .mapLatest { appState -> appState.toSettingsUiModel() }
           .cancellable()
           .catch { throwable ->
             if (throwable is CancellationException) throw throwable
             // else can can be something like page level error etc.
           }
           .flowOn(context = Dispatchers.Default)
-          .collect()
+          // Not in flowOn's context: writing Compose state there can deadlock with a recomposition
+          .collectLatest { mappedSettingsUiModel ->
+            settingsUiModel = mappedSettingsUiModel
+          }
       }
 
       // Send the Events to the State Machine through Actions
@@ -108,18 +109,18 @@ class SettingsPresenter(private val appStateStore: AppStateStore) {
   }
 }
 
-private fun SettingsUiModel.mapToSettingsUiModel(appState: AppState): SettingsUiModel {
-  when (appState) {
+private fun AppState.toSettingsUiModel(): SettingsUiModel {
+  when (this) {
     is LoggedIn -> {
-      return copy(
+      return SettingsUiModel(
         logoutStatus = null,
-        lastSynced = appState.sync?.lastUploadedTime ?: "--",
-        selectedSyncInterval = appState.sync?.syncDuration?.toReadableString() ?: "Manual",
-        deleteLocalNotesOnLogout = appState.sync?.deleteLocalNotesOnLogout ?: false,
-        isSyncing = appState.isSyncing,
-        isConnected = appState.connectionState == ConnectionState.Available,
-        appVersionName = appState.appVersionName,
-        appEvent = appState.appEvents.firstOrNull { appEvent -> appEvent is AppEvent.Logout },
+        lastSynced = sync?.lastUploadedTime ?: "--",
+        selectedSyncInterval = sync?.syncDuration?.toReadableString() ?: "Manual",
+        deleteLocalNotesOnLogout = sync?.deleteLocalNotesOnLogout ?: false,
+        isSyncing = isSyncing,
+        isConnected = connectionState == ConnectionState.Available,
+        appVersionName = appVersionName,
+        appEvent = appEvents.firstOrNull { appEvent -> appEvent is AppEvent.Logout },
       )
     }
 

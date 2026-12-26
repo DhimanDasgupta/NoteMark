@@ -15,7 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.cancellable
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
@@ -55,16 +55,17 @@ class LoginPresenter(private val loginStateMachineFactory: LoginStateMachineFact
       launch {
         loginStateMachine.state
           .onStart { emit(value = LoginStateMachineFactory.defaultLoginState) }
-          .mapLatest { loginState ->
-            loginUiModel = loginUiModel.mapToLoginUiModel(loginState)
-          }
+          .mapLatest { loginState -> loginState.toLoginUiModel() }
           .cancellable()
           .catch { throwable ->
             if (throwable is CancellationException) throw throwable
             // else can can be something like page level error etc.
           }
           .flowOn(context = Dispatchers.Default)
-          .collect()
+          // Not in flowOn's context: writing Compose state there can deadlock with a recomposition
+          .collectLatest { mappedLoginUiModel ->
+            loginUiModel = mappedLoginUiModel
+          }
       }
 
       // Send the Events to the State Machine through Actions
@@ -83,12 +84,12 @@ class LoginPresenter(private val loginStateMachineFactory: LoginStateMachineFact
   }
 }
 
-private fun LoginUiModel.mapToLoginUiModel(loginState: LoginState) =
-  copy(
-    email = loginState.email,
-    password = loginState.password,
-    emailError = loginState.emailError,
-    passwordError = loginState.passwordError,
-    loginEnabled = loginState.loginEnabled,
-    loginSuccess = loginState.loginSuccess,
+private fun LoginState.toLoginUiModel() =
+  LoginUiModel(
+    email = email,
+    password = password,
+    emailError = emailError,
+    passwordError = passwordError,
+    loginEnabled = loginEnabled,
+    loginSuccess = loginSuccess,
   )

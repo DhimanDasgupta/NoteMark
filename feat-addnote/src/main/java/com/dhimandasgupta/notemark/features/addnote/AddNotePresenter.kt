@@ -15,7 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.cancellable
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
@@ -57,16 +57,17 @@ class AddNotePresenter(private val addNoteStateMachineFactory: AddNoteStateMachi
       launch {
         addNoteStateMachine.state
           .onStart { emit(value = AddNoteStateMachineFactory.defaultAddNoteState) }
-          .mapLatest { addNoteState ->
-            addNoteUiModel = addNoteUiModel.mapToAddNoteUiModel(addNoteState)
-          }
+          .mapLatest { addNoteState -> addNoteState.toAddNoteUiModel() }
           .cancellable()
           .catch { throwable ->
             if (throwable is CancellationException) throw throwable
             // else can can be something like page level error etc.
           }
           .flowOn(context = Dispatchers.Default)
-          .collect()
+          // Not in flowOn's context: writing Compose state there can deadlock with a recomposition
+          .collectLatest { mappedAddNoteUiModel ->
+            addNoteUiModel = mappedAddNoteUiModel
+          }
       }
 
       // Send the Events to the State Machine through Actions
@@ -85,9 +86,9 @@ class AddNotePresenter(private val addNoteStateMachineFactory: AddNoteStateMachi
   }
 }
 
-private fun AddNoteUiModel.mapToAddNoteUiModel(addNoteState: AddNoteState) =
-  copy(
-    title = addNoteState.title,
-    content = addNoteState.content,
-    saved = addNoteState.saved,
+private fun AddNoteState.toAddNoteUiModel() =
+  AddNoteUiModel(
+    title = title,
+    content = content,
+    saved = saved,
   )

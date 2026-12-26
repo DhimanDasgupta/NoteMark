@@ -29,6 +29,7 @@ internal fun EditNoteEntry(
   modifier: Modifier = Modifier,
   style: Style = Style,
   editNotePresenter: EditNotePresenter,
+  swipeEnabled: Boolean,
   onNoteShown: (String) -> Unit,
   navigateUp: () -> Unit,
 ) {
@@ -75,6 +76,7 @@ internal fun EditNoteEntry(
     style = style,
     editNoteUiModel = { editNoteUiModel },
     notePages = notePages,
+    swipeEnabled = swipeEnabled,
     editNoteAction = { action -> editNoteAction(action) },
     onNoteShown = onNoteShown,
     onCloseClicked = { navigateUp() },

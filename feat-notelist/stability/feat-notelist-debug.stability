@@ -22,7 +22,7 @@ public fun com.dhimandasgupta.notemark.features.notelist.NoNoteSelectedPane(modi
     - style: STABLE (stability configuration file type)
 
 @Composable
-private fun com.dhimandasgupta.notemark.features.notelist.NoNotes(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, toolbarTitle: kotlin.String, userName: kotlin.String, loading: kotlin.Boolean, isConnected: kotlin.Boolean, showSyncProgress: kotlin.Boolean, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>, onFabClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+private fun com.dhimandasgupta.notemark.features.notelist.NoNotes(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, toolbarTitle: kotlin.String, userName: kotlin.String, isSearching: kotlin.Boolean, loading: kotlin.Boolean, isConnected: kotlin.Boolean, showSyncProgress: kotlin.Boolean, onSearchClicked: kotlin.Function0<kotlin.Unit>, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>, onFabClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -30,9 +30,11 @@ private fun com.dhimandasgupta.notemark.features.notelist.NoNotes(modifier: andr
     - style: STABLE (stability configuration file type)
     - toolbarTitle: STABLE (String is immutable)
     - userName: STABLE (String is immutable)
+    - isSearching: STABLE (primitive type)
     - loading: STABLE (primitive type)
     - isConnected: STABLE (primitive type)
     - showSyncProgress: STABLE (primitive type)
+    - onSearchClicked: STABLE (function type)
     - onSettingsClicked: STABLE (function type)
     - onProfileClicked: STABLE (function type)
     - onFabClicked: STABLE (function type)
@@ -80,21 +82,18 @@ public fun com.dhimandasgupta.notemark.features.notelist.NoteDeletePane(modifier
     - onDismiss: STABLE (function type)
 
 @Composable
-private fun com.dhimandasgupta.notemark.features.notelist.NoteGrid(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, columnCount: kotlin.Int, maxLength: kotlin.Int, state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, noteListUiModel: kotlin.Function0<com.dhimandasgupta.notemark.features.notelist.NoteListUiModel>, userName: kotlin.String, onNoteClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onNoteLongClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+private fun com.dhimandasgupta.notemark.features.notelist.NoteGrid(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, topPadding: androidx.compose.ui.unit.Dp, notes: kotlin.Function0<kotlinx.collections.immutable.ImmutableList<com.dhimandasgupta.notemark.features.notelist.NoteEntityUiModel>>, onNoteClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onNoteLongClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, header: @[ExtensionFunctionType] kotlin.Function3<androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope, @[ParameterName(name = \): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - modifier: STABLE (marked @Stable or @Immutable)
     - style: STABLE (stability configuration file type)
-    - columnCount: STABLE (primitive type)
-    - maxLength: STABLE (primitive type)
     - state: STABLE (marked @Stable or @Immutable)
-    - noteListUiModel: STABLE (function type)
-    - userName: STABLE (String is immutable)
+    - topPadding: STABLE (marked @Stable or @Immutable)
+    - notes: STABLE (function type)
     - onNoteClicked: STABLE (function type)
     - onNoteLongClicked: STABLE (function type)
-    - onSettingsClicked: STABLE (function type)
-    - onProfileClicked: STABLE (function type)
+    - header: STABLE (function type)
 
 @Composable
 private fun com.dhimandasgupta.notemark.features.notelist.NoteItem(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, note: com.dhimandasgupta.notemark.features.notelist.NoteEntityUiModel, maxLength: kotlin.Int, locale: java.util.Locale, onNoteClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onNoteLongClicked: kotlin.Function1<kotlin.String, kotlin.Unit>): kotlin.Unit
@@ -110,7 +109,7 @@ private fun com.dhimandasgupta.notemark.features.notelist.NoteItem(modifier: and
     - onNoteLongClicked: STABLE (function type)
 
 @Composable
-internal fun com.dhimandasgupta.notemark.features.notelist.NoteListEntry(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, noteListPresenter: com.dhimandasgupta.notemark.features.notelist.NoteListPresenter, navigateToLauncherIfLoggedOut: kotlin.Function0<kotlin.Unit>, navigateToAdd: kotlin.Function0<kotlin.Unit>, navigateToEdit: kotlin.Function1<kotlin.String, kotlin.Unit>, navigateToSettings: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+internal fun com.dhimandasgupta.notemark.features.notelist.NoteListEntry(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, noteListPresenter: com.dhimandasgupta.notemark.features.notelist.NoteListPresenter, navigateToLauncherIfLoggedOut: kotlin.Function0<kotlin.Unit>, navigateToAdd: kotlin.Function0<kotlin.Unit>, navigateToEdit: kotlin.Function2<@[ParameterName(name = \, navigateToSettings: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -131,7 +130,7 @@ private fun com.dhimandasgupta.notemark.features.notelist.NoteListFab(scrollStat
     - onFabClicked: STABLE (function type)
 
 @Composable
-internal fun com.dhimandasgupta.notemark.features.notelist.NoteListPane(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, noteListUiModel: kotlin.Function0<com.dhimandasgupta.notemark.features.notelist.NoteListUiModel>, noteListAction: kotlin.Function1<com.dhimandasgupta.notemark.features.notelist.NoteListAction, kotlin.Unit>, appAction: kotlin.Function1<com.dhimandasgupta.notemark.common.state.AppAction, kotlin.Unit>, navigateToLauncherIfLoggedOut: kotlin.Function0<kotlin.Unit>, onNoteClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onFabClicked: kotlin.Function0<kotlin.Unit>, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+internal fun com.dhimandasgupta.notemark.features.notelist.NoteListPane(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, noteListUiModel: kotlin.Function0<com.dhimandasgupta.notemark.features.notelist.NoteListUiModel>, noteListAction: kotlin.Function1<com.dhimandasgupta.notemark.features.notelist.NoteListAction, kotlin.Unit>, appAction: kotlin.Function1<com.dhimandasgupta.notemark.common.state.AppAction, kotlin.Unit>, navigateToLauncherIfLoggedOut: kotlin.Function0<kotlin.Unit>, onNoteClicked: kotlin.Function2<@[ParameterName(name = \, onFabClicked: kotlin.Function0<kotlin.Unit>, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -147,7 +146,7 @@ internal fun com.dhimandasgupta.notemark.features.notelist.NoteListPane(modifier
     - onProfileClicked: STABLE (function type)
 
 @Composable
-private fun com.dhimandasgupta.notemark.features.notelist.NoteListPaneToolbar(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, toolbarTitle: kotlin.String, userName: kotlin.String, isConnected: kotlin.Boolean, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+private fun com.dhimandasgupta.notemark.features.notelist.NoteListPaneToolbar(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, toolbarTitle: kotlin.String, userName: kotlin.String, isSearching: kotlin.Boolean, isConnected: kotlin.Boolean, onSearchClicked: kotlin.Function0<kotlin.Unit>, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -155,7 +154,9 @@ private fun com.dhimandasgupta.notemark.features.notelist.NoteListPaneToolbar(mo
     - style: STABLE (stability configuration file type)
     - toolbarTitle: STABLE (String is immutable)
     - userName: STABLE (String is immutable)
+    - isSearching: STABLE (primitive type)
     - isConnected: STABLE (primitive type)
+    - onSearchClicked: STABLE (function type)
     - onSettingsClicked: STABLE (function type)
     - onProfileClicked: STABLE (function type)
 
@@ -167,44 +168,49 @@ public fun com.dhimandasgupta.notemark.features.notelist.NoteListPresenter.uiMod
     - initial: STABLE (marked @Stable or @Immutable)
 
 @Composable
-private fun com.dhimandasgupta.notemark.features.notelist.NoteListValidPane(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, userName: kotlin.String, noteListUiModel: kotlin.Function0<com.dhimandasgupta.notemark.features.notelist.NoteListUiModel>, loadNotes: kotlin.Function0<kotlin.Unit>, onNoteClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onNoteLongClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onFabClicked: kotlin.Function0<kotlin.Unit>, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+private fun com.dhimandasgupta.notemark.features.notelist.NoteListValidPane(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, userName: kotlin.String, isSearching: kotlin.Boolean, noteListUiModel: kotlin.Function0<com.dhimandasgupta.notemark.features.notelist.NoteListUiModel>, loadNotes: kotlin.Function0<kotlin.Unit>, onNoteClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onNoteLongClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onFabClicked: kotlin.Function0<kotlin.Unit>, onSearchClicked: kotlin.Function0<kotlin.Unit>, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - modifier: STABLE (marked @Stable or @Immutable)
     - style: STABLE (stability configuration file type)
     - userName: STABLE (String is immutable)
+    - isSearching: STABLE (primitive type)
     - noteListUiModel: STABLE (function type)
     - loadNotes: STABLE (function type)
     - onNoteClicked: STABLE (function type)
     - onNoteLongClicked: STABLE (function type)
     - onFabClicked: STABLE (function type)
+    - onSearchClicked: STABLE (function type)
     - onSettingsClicked: STABLE (function type)
     - onProfileClicked: STABLE (function type)
 
 @Composable
-private fun com.dhimandasgupta.notemark.features.notelist.NoteListWithEmptyNotes(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, userName: kotlin.String, loading: kotlin.Boolean, isConnected: kotlin.Boolean, showSyncProgress: kotlin.Boolean, onFabClicked: kotlin.Function0<kotlin.Unit>, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+private fun com.dhimandasgupta.notemark.features.notelist.NoteListWithEmptyNotes(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, userName: kotlin.String, isSearching: kotlin.Boolean, loading: kotlin.Boolean, isConnected: kotlin.Boolean, showSyncProgress: kotlin.Boolean, onFabClicked: kotlin.Function0<kotlin.Unit>, onSearchClicked: kotlin.Function0<kotlin.Unit>, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - modifier: STABLE (marked @Stable or @Immutable)
     - style: STABLE (stability configuration file type)
     - userName: STABLE (String is immutable)
+    - isSearching: STABLE (primitive type)
     - loading: STABLE (primitive type)
     - isConnected: STABLE (primitive type)
     - showSyncProgress: STABLE (primitive type)
     - onFabClicked: STABLE (function type)
+    - onSearchClicked: STABLE (function type)
     - onSettingsClicked: STABLE (function type)
     - onProfileClicked: STABLE (function type)
 
 @Composable
-private fun com.dhimandasgupta.notemark.features.notelist.NoteListWithNotes(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, userName: kotlin.String, loading: kotlin.Boolean, scrollState: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, noteListState: kotlin.Function0<com.dhimandasgupta.notemark.features.notelist.NoteListUiModel>, loadNotes: kotlin.Function0<kotlin.Unit>, onNoteClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onNoteLongClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onFabClicked: kotlin.Function0<kotlin.Unit>, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+private fun com.dhimandasgupta.notemark.features.notelist.NoteListWithNotes(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, userName: kotlin.String, isSearching: kotlin.Boolean, loading: kotlin.Boolean, scrollState: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, noteListState: kotlin.Function0<com.dhimandasgupta.notemark.features.notelist.NoteListUiModel>, loadNotes: kotlin.Function0<kotlin.Unit>, onNoteClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onNoteLongClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onFabClicked: kotlin.Function0<kotlin.Unit>, onSearchClicked: kotlin.Function0<kotlin.Unit>, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - modifier: STABLE (marked @Stable or @Immutable)
     - style: STABLE (stability configuration file type)
     - userName: STABLE (String is immutable)
+    - isSearching: STABLE (primitive type)
     - loading: STABLE (primitive type)
     - scrollState: STABLE (marked @Stable or @Immutable)
     - noteListState: STABLE (function type)
@@ -212,6 +218,34 @@ private fun com.dhimandasgupta.notemark.features.notelist.NoteListWithNotes(modi
     - onNoteClicked: STABLE (function type)
     - onNoteLongClicked: STABLE (function type)
     - onFabClicked: STABLE (function type)
+    - onSearchClicked: STABLE (function type)
     - onSettingsClicked: STABLE (function type)
     - onProfileClicked: STABLE (function type)
+
+@Composable
+private fun com.dhimandasgupta.notemark.features.notelist.NoteSearchResultsPane(modifier: androidx.compose.ui.Modifier, results: com.dhimandasgupta.notemark.features.notelist.NoteSearchResultsUiModel?, onNoteClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onNoteLongClicked: kotlin.Function1<kotlin.String, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - results: STABLE (marked @Stable or @Immutable)
+    - onNoteClicked: STABLE (function type)
+    - onNoteLongClicked: STABLE (function type)
+
+@Composable
+private fun com.dhimandasgupta.notemark.features.notelist.NoteSearchToolbar(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, searchText: androidx.compose.foundation.text.input.TextFieldState, requestFocus: kotlin.Boolean, onCloseClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - style: STABLE (stability configuration file type)
+    - searchText: STABLE (marked @Stable or @Immutable)
+    - requestFocus: STABLE (primitive type)
+    - onCloseClicked: STABLE (function type)
+
+@Composable
+private fun com.dhimandasgupta.notemark.features.notelist.toolbarPadding(): androidx.compose.foundation.layout.PaddingValues
+  skippable: false
+  restartable: false
+  params:
 

@@ -15,7 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.cancellable
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
@@ -61,16 +61,17 @@ class RegistrationPresenter(private val registrationStateMachine: RegistrationSt
       launch {
         registrationStateMachine.state
           .onStart { emit(value = RegistrationStateMachineFactory.defaultRegistrationState) }
-          .mapLatest { registrationState ->
-            registrationUiModel = registrationUiModel.mapToRegistrationModel(registrationState)
-          }
+          .mapLatest { registrationState -> registrationState.toRegistrationUiModel() }
           .cancellable()
           .catch { throwable ->
             if (throwable is CancellationException) throw throwable
             // else can can be something like page level error etc.
           }
           .flowOn(context = Dispatchers.Default)
-          .collect()
+          // Not in flowOn's context: writing Compose state there can deadlock with a recomposition
+          .collectLatest { mappedRegistrationUiModel ->
+            registrationUiModel = mappedRegistrationUiModel
+          }
       }
 
       // Send the Events to the State Machine through Actions
@@ -89,18 +90,18 @@ class RegistrationPresenter(private val registrationStateMachine: RegistrationSt
   }
 }
 
-private fun RegistrationUiModel.mapToRegistrationModel(registrationState: RegistrationState) =
-  copy(
-    userName = registrationState.userName,
-    email = registrationState.email,
-    password = registrationState.password,
-    repeatPassword = registrationState.repeatPassword,
-    userNameExplanation = registrationState.userNameExplanation,
-    userNameError = registrationState.userNameError,
-    emailError = registrationState.emailError,
-    passwordError = registrationState.passwordError,
-    repeatPasswordError = registrationState.repeatPasswordError,
-    passwordExplanation = registrationState.passwordExplanation,
-    registrationEnabled = registrationState.registrationEnabled,
-    registrationSuccess = registrationState.registrationSuccess,
+private fun RegistrationState.toRegistrationUiModel() =
+  RegistrationUiModel(
+    userName = userName,
+    email = email,
+    password = password,
+    repeatPassword = repeatPassword,
+    userNameExplanation = userNameExplanation,
+    userNameError = userNameError,
+    emailError = emailError,
+    passwordError = passwordError,
+    repeatPasswordError = repeatPasswordError,
+    passwordExplanation = passwordExplanation,
+    registrationEnabled = registrationEnabled,
+    registrationSuccess = registrationSuccess,
   )

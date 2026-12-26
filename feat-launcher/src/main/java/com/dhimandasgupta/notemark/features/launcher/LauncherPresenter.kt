@@ -17,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.cancellable
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.serialization.Serializable
@@ -54,20 +54,19 @@ class LauncherPresenter(private val appStateStore: AppStateStore) {
     LaunchedEffect(key1 = Unit) {
       appStateStore.state
         .mapLatest { appState ->
-          launcherUiModel =
-            launcherUiModel.copy(
-              connectionState = appState.connectionState,
-              loggedInUser =
-                when (appState) {
-                  is LoggedIn ->
-                    UiUser(
-                      userName = appState.user.userName,
-                      accessToken = appState.user.accessToken,
-                      refreshToken = appState.user.refreshToken,
-                    )
-                  else -> null
-                },
-            )
+          LauncherUiModel(
+            connectionState = appState.connectionState,
+            loggedInUser =
+              when (appState) {
+                is LoggedIn ->
+                  UiUser(
+                    userName = appState.user.userName,
+                    accessToken = appState.user.accessToken,
+                    refreshToken = appState.user.refreshToken,
+                  )
+                else -> null
+              },
+          )
         }
         .cancellable()
         .catch { throwable ->
@@ -75,7 +74,10 @@ class LauncherPresenter(private val appStateStore: AppStateStore) {
           // else can can be something like page level error etc.
         }
         .flowOn(context = Dispatchers.Default)
-        .collect()
+        // Not in flowOn's context: writing Compose state there can deadlock with a recomposition
+        .collectLatest { mappedLauncherUiModel ->
+          launcherUiModel = mappedLauncherUiModel
+        }
     }
 
     return launcherUiModel

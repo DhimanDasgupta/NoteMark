@@ -35,7 +35,10 @@ class NoteListEntryInstaller(private val noteListPresenter: () -> NoteListPresen
         noteListPresenter = presenter,
         navigateToLauncherIfLoggedOut = { backStack.resetToLauncherAfterLogout() },
         navigateToAdd = { backStack.add(NoteCreateNavKey) },
-        navigateToEdit = { uuid -> backStack.openNoteEdit(uuid = uuid) },
+        navigateToEdit = { uuid, isSearching ->
+          // The pager swipes through every note, not just the ones that match the search
+          backStack.openNoteEdit(uuid = uuid, swipeEnabled = !isSearching)
+        },
         navigateToSettings = {
           if (!backStack.isSettingsOpen()) {
             backStack.add(SettingsNavKey)

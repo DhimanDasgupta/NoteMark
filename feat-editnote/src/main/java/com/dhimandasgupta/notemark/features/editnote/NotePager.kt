@@ -49,7 +49,8 @@ import kotlinx.coroutines.flow.filterNotNull
 
 /**
  * Swipes through [notePages], starting at [openedNote]. Only for view mode: swiping just changes
- * what is displayed, and [onOpen] is what loads a note to edit or read it.
+ * what is displayed, and [onOpen] is what loads a note to edit or read it. Without [swipeEnabled]
+ * it stays on the opened note.
  *
  * Every page scrolls as a whole: its toolbar is part of the content, like in the note list. The
  * note itself takes [contentWidthFraction] of the width.
@@ -59,6 +60,7 @@ internal fun NotePager(
   modifier: Modifier = Modifier,
   contentWidthFraction: Float,
   notePages: ImmutableList<NoteEntityUi>,
+  swipeEnabled: Boolean,
   openedNote: () -> EditNoteUiModel,
   openedScroll: Int,
   onNoteShown: (uuid: String) -> Unit,
@@ -87,6 +89,7 @@ internal fun NotePager(
     modifier = modifier,
     state = pagerState,
     pageSpacing = 16.dp,
+    userScrollEnabled = swipeEnabled,
     // Stays on the same note when a sync adds, removes or reorders notes.
     key = { page -> notePages[page].uuid },
   ) { page ->

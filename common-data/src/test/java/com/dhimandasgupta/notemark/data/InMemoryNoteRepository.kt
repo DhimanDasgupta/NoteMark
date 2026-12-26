@@ -51,6 +51,14 @@ internal class InMemoryLocalDataSource : NoteMarkLocalDataSource {
     notes.values.filterNot { note -> note.markAsDeleted }
   }
 
+  override fun searchNotes(query: String): Flow<List<NoteEntity>> =
+    getAllNotes().map { notes ->
+      notes.filter { note ->
+        note.title.contains(query, ignoreCase = true) ||
+          note.content.contains(query, ignoreCase = true)
+      }
+    }
+
   override suspend fun getAllNotesForSync(): List<NoteEntity> = notes.value.values.toList()
 
   override suspend fun getNoteByUUID(uuid: String): NoteEntity? = notes.value[uuid]

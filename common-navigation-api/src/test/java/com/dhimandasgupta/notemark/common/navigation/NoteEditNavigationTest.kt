@@ -47,6 +47,27 @@ class NoteEditNavigationTest {
   }
 
   @Test
+  fun `opening a note without swiping locks it, and opening another unlocks`() {
+    backStack.openNoteEdit(uuid = "a", swipeEnabled = false)
+    assertEquals(false, openKey.swipeEnabled)
+
+    backStack.openNoteEdit(uuid = "b")
+    assertEquals(true, openKey.swipeEnabled)
+  }
+
+  @Test
+  fun `opening the shown note without swiping locks it and keeps the screen`() {
+    backStack.openNoteEdit(uuid = "a")
+    backStack.noteEditShows(navKey = openKey, uuid = "c")
+    val shown = openKey
+
+    backStack.openNoteEdit(uuid = "c", swipeEnabled = false)
+
+    assertEquals(shown.copy(swipeEnabled = false), openKey)
+    assertEquals(shown.contentKey, openKey.contentKey)
+  }
+
+  @Test
   fun `a closed screen does not come back when it reports its note`() {
     backStack.openNoteEdit(uuid = "a")
     val closed = openKey

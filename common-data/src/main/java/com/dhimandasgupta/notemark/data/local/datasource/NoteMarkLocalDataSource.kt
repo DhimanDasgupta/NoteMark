@@ -14,6 +14,12 @@ interface NoteMarkLocalDataSource {
 
   fun getAllNotes(): Flow<List<NoteEntity>>
 
+  /**
+   * Notes whose title or content contains [query], newest edit first. Surrounding whitespace is
+   * ignored, and the stream re-emits whenever a write touches the notes table.
+   */
+  fun searchNotes(query: String): Flow<List<NoteEntity>>
+
   /** Every row, including those marked as deleted. */
   suspend fun getAllNotesForSync(): List<NoteEntity>
 

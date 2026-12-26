@@ -15,6 +15,8 @@ class FakeFailureNoteRepository : NoteMarkRepository {
 
   override fun getAllNotes(): Flow<List<NoteEntity>> = flowOf(value = emptyList())
 
+  override fun searchNotes(query: String): Flow<List<NoteEntity>> = flowOf(value = emptyList())
+
   override suspend fun getRemoteNotes(
     page: Int,
     size: Int,
