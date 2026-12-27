@@ -105,6 +105,7 @@ import com.dhimandasgupta.notemark.common.state.AppAction
 import com.dhimandasgupta.notemark.common.state.impl.AppEvent
 import com.dhimandasgupta.notemark.common.state.impl.AppEventConsumed
 import com.dhimandasgupta.notemark.ui.designsystem.NoteMarkTheme
+import com.dhimandasgupta.notemark.ui.designsystem.compose.DateScrollbar
 import com.dhimandasgupta.notemark.ui.designsystem.compose.LimitedText
 import com.dhimandasgupta.notemark.ui.designsystem.compose.NoteMarkFAB
 import com.dhimandasgupta.notemark.ui.designsystem.compose.NoteMarkToolbarButton
@@ -115,6 +116,7 @@ import com.dhimandasgupta.notemark.ui.designsystem.compose.bleedHorizontally
 import java.util.Locale
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 
@@ -422,11 +424,53 @@ private fun NoteListWithNotes(
     }
 
     if (!isSearching) {
+      NoteListScrollbar(
+        modifier = Modifier.align(alignment = Alignment.TopEnd),
+        scrollState = scrollState,
+        notes = noteListState().noteEntities,
+        // The toolbar, and the sync progress row while it shows.
+        headerItemCount = if (noteListState().showSyncProgress) 2 else 1,
+      )
       NoteListFab(
         scrollState = scrollState,
         onFabClicked = onFabClicked,
       )
     }
+  }
+}
+
+@Composable
+private fun NoteListScrollbar(
+  modifier: Modifier = Modifier,
+  scrollState: LazyStaggeredGridState,
+  notes: ImmutableList<NoteEntityUiModel>,
+  headerItemCount: Int,
+) {
+  val locale = rememberNoteDateLocale()
+  val isoDates = remember(notes) { notes.map { note -> note.lastEditedAt }.toImmutableList() }
+  val insets =
+    WindowInsets.navigationBars.union(insets = WindowInsets.displayCutout).asPaddingValues()
+
+  DateScrollbar(
+    state = scrollState,
+    isoDates = isoDates,
+    headerItemCount = headerItemCount,
+    formatDate = { isoDate -> convertIsoToRelativeYearFormat(locale, isoDate) },
+    modifier =
+      modifier.padding(
+        top = toolbarPadding().calculateTopPadding(),
+        end = insets.calculateEndPadding(LayoutDirection.Ltr) + 2.dp,
+        bottom = insets.calculateBottomPadding(),
+      ),
+  )
+}
+
+/** Locale the note dates are formatted in. */
+@Composable
+private fun rememberNoteDateLocale(): Locale {
+  val configuration = LocalConfiguration.current
+  return remember(key1 = configuration) {
+    configuration.locales.getFirstMatch(arrayOf("en")) ?: configuration.locales.get(0)
   }
 }
 
@@ -756,11 +800,7 @@ private fun NoteGrid(
   onNoteLongClicked: (String) -> Unit = {},
   header: LazyStaggeredGridScope.(startPadding: Dp, endPadding: Dp) -> Unit = { _, _ -> },
 ) {
-  val configuration = LocalConfiguration.current
-  val locale =
-    remember(key1 = configuration) {
-      configuration.locales.getFirstMatch(arrayOf("en")) ?: configuration.locales.get(0)
-    }
+  val locale = rememberNoteDateLocale()
 
   val insets =
     WindowInsets.navigationBars.union(insets = WindowInsets.displayCutout).asPaddingValues()

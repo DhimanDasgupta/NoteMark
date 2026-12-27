@@ -15,4 +15,5 @@ dependencies {
   debugImplementation(libs.androidx.ui.tooling)
   implementation(libs.androidx.material3.adaptive)
   implementation(libs.androidx.lifecycle.runtime.compose)
+  implementation(libs.kotlinx.collections.immutable)
 }

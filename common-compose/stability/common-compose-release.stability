@@ -14,7 +14,7 @@ public fun com.dhimandasgupta.notemark.ui.designsystem.NoteMarkTheme(darkTheme: 
     - content: STABLE (composable function type)
 
 @Composable
-public fun com.dhimandasgupta.notemark.ui.designsystem.Typography(): androidx.compose.material3.Typography
+internal fun com.dhimandasgupta.notemark.ui.designsystem.Typography(): androidx.compose.material3.Typography
   skippable: false
   restartable: false
   params:
@@ -29,6 +29,19 @@ private fun com.dhimandasgupta.notemark.ui.designsystem.compose.BouncingDot(modi
     - bounceHeight: STABLE (marked @Stable or @Immutable)
     - animationDurationMillis: STABLE (primitive type)
     - delayMillis: STABLE (primitive type)
+
+@Composable
+public fun com.dhimandasgupta.notemark.ui.designsystem.compose.DateScrollbar(state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, isoDates: kotlinx.collections.immutable.ImmutableList<kotlin.String>, formatDate: kotlin.Function1<kotlin.String, kotlin.String>, modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, headerItemCount: kotlin.Int, hideDelay: kotlin.time.Duration): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - state: STABLE (marked @Stable or @Immutable)
+    - isoDates: STABLE (known stable type)
+    - formatDate: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - style: STABLE (stability configuration file type)
+    - headerItemCount: STABLE (primitive type)
+    - hideDelay: STABLE (known stable type)
 
 @Composable
 public fun com.dhimandasgupta.notemark.ui.designsystem.compose.LimitedText(fullText: kotlin.String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color, targetCharacterCount: kotlin.Int): kotlin.Unit
@@ -177,7 +190,7 @@ public fun com.dhimandasgupta.notemark.ui.designsystem.compose.lifecycleAwareDeb
     - onClick: STABLE (function type)
 
 @Composable
-public fun com.dhimandasgupta.notemark.ui.designsystem.compose.trackRecompositions(): androidx.compose.ui.Modifier
+internal fun com.dhimandasgupta.notemark.ui.designsystem.compose.trackRecompositions(): androidx.compose.ui.Modifier
   skippable: false
   restartable: false
   params:
