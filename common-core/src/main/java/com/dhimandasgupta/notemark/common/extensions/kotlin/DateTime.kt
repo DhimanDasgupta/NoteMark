@@ -6,13 +6,12 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.format
 import kotlinx.datetime.format.DateTimeComponents
 import kotlinx.datetime.format.DateTimeFormat
 import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.format.char
-import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
 
 // Constants for time thresholds
@@ -24,7 +23,7 @@ fun getCurrentIso8601Timestamp(): String {
   val now = Clock.System.now()
   return now.format(
     format = DateTimeComponents.Formats.ISO_DATE_TIME_OFFSET,
-    offset = TimeZone.currentSystemDefault().offsetAt(instant = now),
+    offset = TimeZoneContext.System.currentTimeZone().offsetAt(instant = now),
   )
 }
 
@@ -58,9 +57,9 @@ fun convertIsoToRelativeYearFormat(
 ): String {
   val instant =
     parseIsoInstantOrNull(isoOffsetDateTimeString = isoOffsetDateTimeString) ?: return "Unknown"
-  val timeZone = TimeZone.currentSystemDefault()
-  val dateTime = instant.toLocalDateTime(timeZone = timeZone)
-  val now = Clock.System.now().toLocalDateTime(timeZone = timeZone)
+  val timeZone = TimeZoneContext.System.currentTimeZone()
+  val dateTime = context(timeZone) { instant.toLocalDateTime() }
+  val now = context(timeZone) { Clock.System.now().toLocalDateTime() }
   val elapsed = Clock.System.now() - instant
 
   // Only the format that is actually used gets built.
@@ -96,9 +95,8 @@ fun convertNoteTimestampToReadableFormat(
 ): String {
   val instant =
     parseIsoInstantOrNull(isoOffsetDateTimeString = isoOffsetDateTimeString) ?: return "Unknown"
-  return instant
-    .toLocalDateTime(timeZone = TimeZone.currentSystemDefault())
-    .format(format = yearMonthDayTimeMinuteFormat(locale = locale))
+  val dateTime = context(TimeZoneContext.System.currentTimeZone()) { instant.toLocalDateTime() }
+  return dateTime.format(format = yearMonthDayTimeMinuteFormat(locale = locale))
 }
 
 /**
