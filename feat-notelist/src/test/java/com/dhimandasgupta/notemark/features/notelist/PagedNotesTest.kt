@@ -7,8 +7,11 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.dhimandasgupta.notemark.data.repository.NoteMarkRepository
 import com.dhimandasgupta.notemark.database.NoteEntity
+import com.dhimandasgupta.notemark.proto.User
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -26,7 +29,12 @@ import org.mockito.kotlin.mock
 @OptIn(ExperimentalCoroutinesApi::class)
 class PagedNotesTest {
   private val table = NotesTable(notes = notes(count = 50))
-  private val pagedNotes = PagedNotes(noteMarkRepository = table)
+  private val user = User.newBuilder().setUserName("Some User name").build()
+  private val userRepository = FakeUserRepository(user = user)
+  private val scope = CoroutineScope(context = Dispatchers.Unconfined)
+  private val pagedNotes by lazy {
+    PagedNotes(noteMarkRepository = table, userRepository = userRepository, scope = scope)
+  }
 
   @Before
   fun setUp() {
@@ -35,6 +43,7 @@ class PagedNotesTest {
 
   @After
   fun tearDown() {
+    scope.cancel()
     Dispatchers.resetMain()
   }
 
@@ -86,6 +95,39 @@ class PagedNotesTest {
     // The list now holds more notes than were asked for; a reload still has to catch up.
     val edited = more.map { note -> note.copy(title = "edited") }
     assertEquals(edited, collect { table.write(notes = edited) }.last())
+  }
+
+  @Test
+  fun `a logout forgets the loaded notes`() = runTest {
+    loadEverything()
+
+    userRepository.reset()
+    val nextUsersNotes = listOf(noteEntity(id = 100))
+    table.write(notes = nextUsersNotes)
+    userRepository.saveUser(user = user)
+
+    assertEquals(listOf(nextUsersNotes), collect {})
+  }
+
+  @Test
+  fun `a list still open during a logout does not bring its notes back`() = runTest {
+    val nextUsersNotes = listOf(noteEntity(id = 100))
+    collect {
+      userRepository.reset()
+      table.write(notes = notes(count = 30))
+    }
+    table.write(notes = nextUsersNotes)
+
+    assertEquals(listOf(nextUsersNotes), collect {})
+  }
+
+  @Test
+  fun `new tokens for the user keep the loaded notes`() = runTest {
+    loadEverything()
+
+    userRepository.saveUser(user = user.toBuilder().setAccessToken("new").build())
+
+    assertEquals(setOf(50), collectSizes().toSet())
   }
 
   private suspend fun TestScope.loadEverything() {

@@ -339,7 +339,12 @@ class NoteListStateMachineTest {
           userRepository = userRepository,
           noteMarkRepository = noteMarkRepository,
           noteRefreshRepository = noteRefreshRepository,
-          pagedNotes = PagedNotes(noteMarkRepository = noteMarkRepository),
+          pagedNotes =
+            PagedNotes(
+              noteMarkRepository = noteMarkRepository,
+              userRepository = userRepository,
+              scope = backgroundScope,
+            ),
         )
         .launchIn(scope = backgroundScope)
     // The state is shared lazily, so the machine only runs while something collects it.

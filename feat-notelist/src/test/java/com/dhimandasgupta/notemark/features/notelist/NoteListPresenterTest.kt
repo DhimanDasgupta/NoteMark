@@ -62,7 +62,12 @@ class NoteListPresenterTest {
           userRepository = userRepository,
           noteMarkRepository = noteListRepository,
           noteRefreshRepository = FakeNoteRefreshRepository(),
-          pagedNotes = PagedNotes(noteMarkRepository = noteListRepository),
+          pagedNotes =
+            PagedNotes(
+              noteMarkRepository = noteListRepository,
+              userRepository = userRepository,
+              scope = testScope.backgroundScope,
+            ),
         ),
     )
   }
