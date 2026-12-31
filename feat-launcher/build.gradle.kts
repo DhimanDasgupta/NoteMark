@@ -1,8 +1,5 @@
 plugins {
-  alias(libs.plugins.notemark.android.library)
-  alias(libs.plugins.notemark.android.compose)
-  alias(libs.plugins.kotlinx.serialization)
-  alias(libs.plugins.metro)
+  alias(libs.plugins.notemark.android.feature)
 }
 
 android {
@@ -10,33 +7,19 @@ android {
 }
 
 dependencies {
-  implementation(project(":common-android"))
-  implementation(project(":common-compose"))
-  implementation(project(":common-data"))
-  implementation(project(":common-navigation-api"))
+  // The shared feature stack (common modules, Compose, nav3, FlowRedux, Molecule) comes from
+  // the feature convention plugin; only this module's extras are listed here.
   implementation(project(":common-state-event-api"))
   implementation(project(":common-state-event-impl"))
 
-  implementation(libs.androidx.material3)
-  implementation(libs.androidx.ui)
   implementation(libs.androidx.ui.graphics)
-  implementation(libs.androidx.ui.tooling.preview)
-  debugImplementation(libs.androidx.ui.tooling)
-  implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.lifecycle.runtime.compose)
-  implementation(libs.androidx.navigation3.runtime)
-  implementation(libs.kotlinx.coroutines.core)
   implementation(libs.kotlinx.collections.immutable)
-  implementation(libs.kotlinx.serialization.core)
   implementation(libs.kotlin.protobuf)
-  implementation(libs.flow.redux)
-  implementation(libs.molecule)
 
-  // junit and kotlin("test") come from the library convention plugin.
+  // junit, kotlin("test"), coroutines-test and turbine come from the feature convention plugin.
   testImplementation(platform(libs.ktor.bom))
   testImplementation(libs.ktor.client.auth)
   testImplementation(libs.mockito.core)
   testImplementation(libs.mockito.kotlin)
-  testImplementation(libs.kotlinx.coroutines.test)
-  testImplementation(libs.turbine)
 }

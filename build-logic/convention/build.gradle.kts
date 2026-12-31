@@ -45,5 +45,9 @@ gradlePlugin {
       id = libs.plugins.notemark.android.compose.get().pluginId
       implementationClass = "com.dhimandasgupta.notemark.convention.AndroidComposeConventionPlugin"
     }
+    register("androidFeature") {
+      id = libs.plugins.notemark.android.feature.get().pluginId
+      implementationClass = "com.dhimandasgupta.notemark.convention.AndroidFeatureConventionPlugin"
+    }
   }
 }

@@ -142,6 +142,7 @@ notemark-jvm-library = { id = "notemark.jvm.library" }
 notemark-android-application = { id = "notemark.android.application" }
 notemark-android-library = { id = "notemark.android.library" }
 notemark-android-compose = { id = "notemark.android.compose" }
+notemark-android-feature = { id = "notemark.android.feature" }
 
 [bundles]
 compose = [

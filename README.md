@@ -107,7 +107,7 @@ Captured on a foldable emulator (`foldable_4_3` profile) in user-flow order. **F
 NoteMark
 ├── app                        # Application module: MainActivity, Metro DI graph (NoteMarkGraph),
 │                              # Navigation 3 root (NoteMarkRoot), deep links, WorkManager sync
-├── build-logic/convention     # Gradle convention plugins (android app/library, compose, jvm library)
+├── build-logic/convention     # Gradle convention plugins (android app/library, compose, feature, jvm library)
 │
 ├── common-core                # Pure JVM: coroutine/Flow helpers, date & string extensions, DI qualifiers
 ├── common-android             # Android helpers: connectivity, sync scheduler, app shortcuts, status bar
@@ -253,4 +253,4 @@ Key points:
 - `:app` is the only module that depends on feature modules. Features never depend on each other; they navigate through `NavKey`s defined in `:common-navigation-api`.
 - Feature navigation entries reach `:app` through Metro multibindings (`Set<EntryInstaller>`), not through direct references.
 - `:common-core` is a pure JVM module at the bottom of the graph.
-- Build configuration is shared through the convention plugins in `build-logic` (`notemark.android.application`, `notemark.android.library`, `notemark.android.compose`, `notemark.jvm.library`).
+- Build configuration is shared through the convention plugins in `build-logic` (`notemark.android.application`, `notemark.android.library`, `notemark.android.compose`, `notemark.android.feature`, `notemark.jvm.library`).

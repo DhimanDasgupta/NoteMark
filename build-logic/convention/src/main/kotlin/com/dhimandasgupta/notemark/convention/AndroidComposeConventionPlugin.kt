@@ -30,7 +30,7 @@ class AndroidComposeConventionPlugin : Plugin<Project> {
         optInToStyles()
       }
 
-      val stabilityConfig = rootProject.layout.projectDirectory.file("compose-stability.conf")
+      val stabilityConfig = layout.settingsDirectory.file("compose-stability.conf")
 
       extensions.configure<ComposeCompilerGradlePluginExtension> {
         stabilityConfigurationFiles.add(stabilityConfig)

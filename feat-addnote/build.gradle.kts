@@ -1,8 +1,5 @@
 plugins {
-  alias(libs.plugins.notemark.android.library)
-  alias(libs.plugins.notemark.android.compose)
-  alias(libs.plugins.kotlinx.serialization)
-  alias(libs.plugins.metro)
+  alias(libs.plugins.notemark.android.feature)
 }
 
 android {
@@ -10,27 +7,13 @@ android {
 }
 
 dependencies {
-  implementation(project(":common-android"))
-  implementation(project(":common-compose"))
+  // The shared feature stack (common modules, Compose, nav3, FlowRedux, Molecule) comes from
+  // the feature convention plugin; only this module's extras are listed here.
   implementation(project(":common-core"))
-  implementation(project(":common-data"))
-  implementation(project(":common-navigation-api"))
 
-  implementation(libs.androidx.material3)
-  implementation(libs.androidx.ui)
   implementation(libs.androidx.ui.graphics)
-  implementation(libs.androidx.ui.tooling.preview)
-  debugImplementation(libs.androidx.ui.tooling)
-  implementation(libs.androidx.activity.compose)
-  implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.material3.adaptive.navigation3)
-  implementation(libs.kotlinx.coroutines.core)
-  implementation(libs.kotlinx.serialization.core)
-  implementation(libs.flow.redux)
-  implementation(libs.molecule)
 
-  // junit and kotlin("test") come from the library convention plugin.
+  // junit, kotlin("test"), coroutines-test and turbine come from the feature convention plugin.
   testImplementation(libs.androidx.paging.common)
-  testImplementation(libs.kotlinx.coroutines.test)
-  testImplementation(libs.turbine)
 }

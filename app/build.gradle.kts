@@ -13,7 +13,7 @@ plugins {
 
 // Create a Properties object to hold our values
 private val localProperties = Properties()
-private val localPropertiesFile: File = rootProject.file("local.properties")
+private val localPropertiesFile: File = layout.settingsDirectory.file("local.properties").asFile
 
 // Load the properties if the file exists
 if (localPropertiesFile.exists() && localPropertiesFile.isFile) {
