@@ -105,6 +105,8 @@ class LauncherPresenterTest {
    * intermediate ui models can be skipped or repeated. Waits until [expected] is emitted.
    */
   private suspend fun ReceiveTurbine<LauncherUiModel>.awaitUiModel(expected: LauncherUiModel) {
-    while (awaitItem() != expected) Unit
+    while (awaitItem() != expected) {
+      // Skip intermediate ui models.
+    }
   }
 }

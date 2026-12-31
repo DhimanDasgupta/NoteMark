@@ -7,6 +7,12 @@ android {
   namespace = "com.dhimandasgupta.notemark.common.compose"
 }
 
+kotlin {
+  compilerOptions {
+    optIn.add("androidx.compose.foundation.style.ExperimentalFoundationStyleApi")
+  }
+}
+
 dependencies {
   implementation(libs.androidx.material3)
   implementation(libs.androidx.ui)

@@ -219,7 +219,9 @@ class SettingsPresenterTest {
    * repeated or transient. Waits until [expected] is emitted.
    */
   private suspend fun ReceiveTurbine<SettingsUiModel>.awaitUiModel(expected: SettingsUiModel) {
-    while (awaitItem() != expected) Unit
+    while (awaitItem() != expected) {
+      // Skip intermediate ui models.
+    }
   }
 
   private companion object {

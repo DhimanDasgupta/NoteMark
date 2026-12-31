@@ -12,8 +12,11 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 /**
  * Compose compiler plus the stability analyzer, both reading the shared root
- * `compose-stability.conf`, and the opt-in for the experimental Compose Styles API. Apply alongside
- * an Android application or library plugin.
+ * `compose-stability.conf`. Apply alongside an Android application or library plugin.
+ *
+ * The app also gets the opt-in for the experimental Compose Styles API. Libraries opt in themselves
+ * (see [optInToComposeStyles]), because the marker is unresolved in modules without Compose
+ * Foundation.
  */
 class AndroidComposeConventionPlugin : Plugin<Project> {
   override fun apply(target: Project) =
@@ -23,11 +26,10 @@ class AndroidComposeConventionPlugin : Plugin<Project> {
 
       pluginManager.withPlugin("com.android.application") {
         extensions.configure<ApplicationExtension> { buildFeatures.compose = true }
-        optInToStyles()
+        optInToComposeStyles()
       }
       pluginManager.withPlugin("com.android.library") {
         extensions.configure<LibraryExtension> { buildFeatures.compose = true }
-        optInToStyles()
       }
 
       val stabilityConfig = layout.settingsDirectory.file("compose-stability.conf")
@@ -45,13 +47,14 @@ class AndroidComposeConventionPlugin : Plugin<Project> {
         add("implementation", platform(libs.findLibrary("androidx-compose-bom").get()))
       }
     }
+}
 
-  /** AGP's built-in Kotlin registers this extension alongside the Android plugin. */
-  private fun Project.optInToStyles() {
-    extensions.configure<KotlinAndroidProjectExtension> {
-      compilerOptions.freeCompilerArgs.add(
-        "-opt-in=androidx.compose.foundation.style.ExperimentalFoundationStyleApi"
-      )
-    }
+/**
+ * Opts the module in to the experimental Compose Styles API. AGP's built-in Kotlin registers the
+ * extension alongside the Android plugin, so call this after that plugin is applied.
+ */
+internal fun Project.optInToComposeStyles() {
+  extensions.configure<KotlinAndroidProjectExtension> {
+    compilerOptions.optIn.add("androidx.compose.foundation.style.ExperimentalFoundationStyleApi")
   }
 }

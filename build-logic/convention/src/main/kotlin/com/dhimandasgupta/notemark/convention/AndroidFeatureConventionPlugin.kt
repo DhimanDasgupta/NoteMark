@@ -14,6 +14,7 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
     with(target) {
       pluginManager.apply("notemark.android.library")
       pluginManager.apply("notemark.android.compose")
+      optInToComposeStyles()
       pluginManager.apply("org.jetbrains.kotlin.plugin.serialization")
       pluginManager.apply("dev.zacsweers.metro")
 
