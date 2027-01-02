@@ -210,8 +210,8 @@ object NoteMarkStyles {
 
   /** Date bubble next to the scrollbar thumb. */
   val scrollbarLabelStyle: Style = Style {
-    shape(CircleShape)
+    shape(RoundedCornerShape(size = 16.dp))
     background(colorScheme.primary)
-    contentPadding(start = 12.dp, top = 6.dp, end = 12.dp, bottom = 6.dp)
+    contentPadding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp)
   }
 }

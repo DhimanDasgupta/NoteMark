@@ -424,16 +424,15 @@ private fun NoteListWithNotes(
     }
 
     if (!isSearching) {
+      NoteListFab(
+        scrollState = scrollState,
+        onFabClicked = onFabClicked,
+      )
+      // Above the FAB, which takes touches even while faded out.
       NoteListScrollbar(
         modifier = Modifier.align(alignment = Alignment.TopEnd),
         scrollState = scrollState,
         notes = noteListState().noteEntities,
-        // The toolbar, and the sync progress row while it shows.
-        headerItemCount = if (noteListState().showSyncProgress) 2 else 1,
-      )
-      NoteListFab(
-        scrollState = scrollState,
-        onFabClicked = onFabClicked,
       )
     }
   }
@@ -444,7 +443,6 @@ private fun NoteListScrollbar(
   modifier: Modifier = Modifier,
   scrollState: LazyStaggeredGridState,
   notes: ImmutableList<NoteEntityUiModel>,
-  headerItemCount: Int,
 ) {
   val locale = rememberNoteDateLocale()
   val isoDates = remember(notes) { notes.map { note -> note.lastEditedAt }.toImmutableList() }
@@ -454,11 +452,11 @@ private fun NoteListScrollbar(
   DateScrollbar(
     state = scrollState,
     isoDates = isoDates,
-    headerItemCount = headerItemCount,
     formatDate = { isoDate -> convertIsoToRelativeYearFormat(locale, isoDate) },
     modifier =
       modifier.padding(
-        top = toolbarPadding().calculateTopPadding(),
+        // Starts below the toolbar, so it never blocks the buttons there.
+        top = toolbarPadding().calculateTopPadding() + ToolbarMinHeight,
         end = insets.calculateEndPadding(LayoutDirection.Ltr) + 2.dp,
         bottom = insets.calculateBottomPadding(),
       ),

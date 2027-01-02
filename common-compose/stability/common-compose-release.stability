@@ -31,7 +31,7 @@ private fun com.dhimandasgupta.notemark.ui.designsystem.compose.BouncingDot(modi
     - delayMillis: STABLE (primitive type)
 
 @Composable
-public fun com.dhimandasgupta.notemark.ui.designsystem.compose.DateScrollbar(state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, isoDates: kotlinx.collections.immutable.ImmutableList<kotlin.String>, formatDate: kotlin.Function1<kotlin.String, kotlin.String>, modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, headerItemCount: kotlin.Int, hideDelay: kotlin.time.Duration): kotlin.Unit
+public fun com.dhimandasgupta.notemark.ui.designsystem.compose.DateScrollbar(state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, isoDates: kotlinx.collections.immutable.ImmutableList<kotlin.String>, formatDate: kotlin.Function1<kotlin.String, kotlin.String>, modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, hideDelay: kotlin.time.Duration): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -40,7 +40,6 @@ public fun com.dhimandasgupta.notemark.ui.designsystem.compose.DateScrollbar(sta
     - formatDate: STABLE (function type)
     - modifier: STABLE (marked @Stable or @Immutable)
     - style: STABLE (stability configuration file type)
-    - headerItemCount: STABLE (primitive type)
     - hideDelay: STABLE (known stable type)
 
 @Composable
@@ -154,6 +153,13 @@ public fun com.dhimandasgupta.notemark.ui.designsystem.compose.SafeIconButton(on
     - activeState: STABLE (class with no mutable properties)
     - debounceIntervalMs: STABLE (primitive type)
     - content: STABLE (composable function type)
+
+@Composable
+private fun com.dhimandasgupta.notemark.ui.designsystem.compose.ScrollbarArrow(icon: kotlin.Int): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - icon: STABLE (primitive type)
 
 @Composable
 public fun com.dhimandasgupta.notemark.ui.designsystem.compose.ThreeBouncingDots(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, dotStyle1: androidx.compose.foundation.style.Style, dotStyle2: androidx.compose.foundation.style.Style, dotStyle3: androidx.compose.foundation.style.Style, bounceHeight: androidx.compose.ui.unit.Dp, animationDurationMillis: kotlin.Int, spaceBetweenDots: androidx.compose.ui.unit.Dp, dotStartDelayMillis: kotlin.Int): kotlin.Unit

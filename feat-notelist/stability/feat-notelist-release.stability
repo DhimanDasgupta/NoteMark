@@ -168,14 +168,13 @@ public fun com.dhimandasgupta.notemark.features.notelist.NoteListPresenter.uiMod
     - initial: STABLE (marked @Stable or @Immutable)
 
 @Composable
-private fun com.dhimandasgupta.notemark.features.notelist.NoteListScrollbar(modifier: androidx.compose.ui.Modifier, scrollState: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, notes: kotlinx.collections.immutable.ImmutableList<com.dhimandasgupta.notemark.features.notelist.NoteEntityUiModel>, headerItemCount: kotlin.Int): kotlin.Unit
+private fun com.dhimandasgupta.notemark.features.notelist.NoteListScrollbar(modifier: androidx.compose.ui.Modifier, scrollState: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, notes: kotlinx.collections.immutable.ImmutableList<com.dhimandasgupta.notemark.features.notelist.NoteEntityUiModel>): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - modifier: STABLE (marked @Stable or @Immutable)
     - scrollState: STABLE (marked @Stable or @Immutable)
     - notes: STABLE (known stable type)
-    - headerItemCount: STABLE (primitive type)
 
 @Composable
 private fun com.dhimandasgupta.notemark.features.notelist.NoteListValidPane(modifier: androidx.compose.ui.Modifier, style: androidx.compose.foundation.style.Style, userName: kotlin.String, isSearching: kotlin.Boolean, noteListUiModel: kotlin.Function0<com.dhimandasgupta.notemark.features.notelist.NoteListUiModel>, loadNotes: kotlin.Function0<kotlin.Unit>, onNoteClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onNoteLongClicked: kotlin.Function1<kotlin.String, kotlin.Unit>, onFabClicked: kotlin.Function0<kotlin.Unit>, onSearchClicked: kotlin.Function0<kotlin.Unit>, onSettingsClicked: kotlin.Function0<kotlin.Unit>, onProfileClicked: kotlin.Function0<kotlin.Unit>): kotlin.Unit
