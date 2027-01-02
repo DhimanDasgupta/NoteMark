@@ -84,6 +84,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -612,9 +613,10 @@ private fun NoteSearchToolbar(
   val keyboardController = LocalSoftwareKeyboardController.current
   val searchLabel = stringResource(id = R.string.search_notes)
   val showClear by remember(searchText) { derivedStateOf { searchText.text.isNotEmpty() } }
+  val isInspection = LocalInspectionMode.current
 
   LaunchedEffect(key1 = Unit) {
-    if (requestFocus) focusRequester.requestFocus()
+    if (requestFocus && !isInspection) focusRequester.requestFocus()
   }
 
   Row(
@@ -635,32 +637,57 @@ private fun NoteSearchToolbar(
       )
     }
 
-    BasicTextField(
-      state = searchText,
-      modifier =
-        Modifier.weight(weight = 1f)
-          .padding(horizontal = 8.dp)
-          .focusRequester(focusRequester)
-          .semantics { contentDescription = searchLabel },
-      textStyle = typography.bodyLarge.copy(color = colorScheme.onSurface),
-      cursorBrush = SolidColor(value = colorScheme.primary),
-      lineLimits = TextFieldLineLimits.SingleLine,
-      keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-      onKeyboardAction = { keyboardController?.hide() },
-      decorator = { innerTextField ->
-        Box(contentAlignment = Alignment.CenterStart) {
-          if (!showClear) {
-            Text(
-              text = searchLabel,
-              style = typography.bodyLarge,
-              color = colorScheme.onSurfaceVariant,
-              modifier = Modifier.clearAndSetSemantics {},
-            )
-          }
-          innerTextField()
+    if (isInspection) {
+      Box(
+        modifier =
+          Modifier.weight(weight = 1f).padding(horizontal = 8.dp).semantics {
+            contentDescription = searchLabel
+          },
+        contentAlignment = Alignment.CenterStart,
+      ) {
+        val text = searchText.text.toString()
+        if (text.isEmpty()) {
+          Text(
+            text = searchLabel,
+            style = typography.bodyLarge,
+            color = colorScheme.onSurfaceVariant,
+          )
+        } else {
+          Text(
+            text = text,
+            style = typography.bodyLarge,
+            color = colorScheme.onSurface,
+          )
         }
-      },
-    )
+      }
+    } else {
+      BasicTextField(
+        state = searchText,
+        modifier =
+          Modifier.weight(weight = 1f)
+            .padding(horizontal = 8.dp)
+            .focusRequester(focusRequester)
+            .semantics { contentDescription = searchLabel },
+        textStyle = typography.bodyLarge.copy(color = colorScheme.onSurface),
+        cursorBrush = SolidColor(value = colorScheme.primary),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        onKeyboardAction = { keyboardController?.hide() },
+        decorator = { innerTextField ->
+          Box(contentAlignment = Alignment.CenterStart) {
+            if (!showClear) {
+              Text(
+                text = searchLabel,
+                style = typography.bodyLarge,
+                color = colorScheme.onSurfaceVariant,
+                modifier = Modifier.clearAndSetSemantics {},
+              )
+            }
+            innerTextField()
+          }
+        },
+      )
+    }
 
     if (showClear) {
       IconButton(

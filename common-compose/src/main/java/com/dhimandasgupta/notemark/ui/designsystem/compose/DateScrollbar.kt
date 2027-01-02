@@ -73,8 +73,7 @@ fun DateScrollbar(
 ) {
   var visible by remember(state) { mutableStateOf(value = false) }
   // Where the finger holds the thumb, or null when it is not held. It can go past 0..1, so the
-  // thumb
-  // stays under a finger that overshoots and comes back.
+  // thumb stays under a finger that overshoots and comes back.
   var dragFraction by remember(state) { mutableStateOf<Float?>(value = null) }
   var travel by remember { mutableIntStateOf(value = 0) }
   val currentHideDelay by rememberUpdatedState(newValue = hideDelay)
